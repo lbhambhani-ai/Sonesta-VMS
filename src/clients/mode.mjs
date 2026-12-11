@@ -109,12 +109,100 @@ function loadSeededRedshiftRows() {
   }
 }
 
-async function tryFetchLiveModeMainChart() {
+async function triggerFreshModeRun(auth, reportToken, { startDate, endDate }) {
+  const parameters = {
+    start_date: startDate,
+    end_date: endDate,
+    enterprise_VMS_name: "enterprise_vmssonesta",
+    company: "",
+  };
+  const postRes = await fetch(`https://app.mode.com/api/instawork/reports/${reportToken}/runs`, {
+    method: "POST",
+    headers: {
+      Authorization: auth,
+      "Content-Type": "application/json",
+      Accept: "application/hal+json",
+    },
+    body: JSON.stringify({ parameters }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!postRes.ok) return null;
+  const runMeta = await postRes.json();
+  const runHref = runMeta?._links?.self?.href;
+  if (!runHref) return null;
+
+  const deadline = Date.now() + 90 * 1000;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const pollRes = await fetch(`https://app.mode.com${runHref}`, {
+      headers: { Authorization: auth, Accept: "application/hal+json" },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!pollRes.ok) continue;
+    const pollJson = await pollRes.json();
+    const state = String(pollJson?.state || "").toLowerCase();
+    if (state === "succeeded" || state === "completed") {
+      return runHref;
+    }
+    if (state === "failed" || state === "cancelled" || state === "canceled") {
+      return null;
+    }
+  }
+  return null;
+}
+
+async function fetchModeRunMainChartRows(auth, runHref, mainQueryToken) {
+  const qrsRes = await fetch(`https://app.mode.com${runHref}/query_runs`, {
+    headers: { Authorization: auth, Accept: "application/hal+json" },
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!qrsRes.ok) return null;
+  const qrsJson = await qrsRes.json();
+  const qrs = qrsJson?._embedded?.query_runs || [];
+  const match = qrs.find((qr) => qr._links?.query?.href?.endsWith(`/${mainQueryToken}`));
+  const resultHref = match?._links?.result?.href;
+  if (!resultHref) return null;
+  const csvRes = await fetch(`https://app.mode.com${resultHref}/content.csv`, {
+    headers: { Authorization: auth, Accept: "text/csv" },
+    signal: AbortSignal.timeout(25000),
+  });
+  if (!csvRes.ok) return null;
+  const buf = Buffer.from(await csvRes.arrayBuffer());
+  const unz = buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf) : buf;
+  const allRows = parseCsv(unz.toString("utf8"), { asObjects: true });
+  const sonestaRows = allRows.filter(
+    (r) =>
+      String(r.vms_tag || "").trim() === "enterprise_vmssonesta" ||
+      String(r.company_id || "").trim() === "15806" ||
+      /sonesta|nautilus/i.test(String(r.company_name || ""))
+  );
+  if (sonestaRows.length === 0) return null;
+  return {
+    runToken: runHref.split("/").pop(),
+    rows: sonestaRows,
+  };
+}
+
+async function tryFetchLiveModeMainChart({ startDate, endDate, refresh = false } = {}) {
   const auth = basicAuthHeader();
   if (!auth) return null;
   const reportToken = CONFIG.modeReports.billing.reportToken;
   const mainQueryToken = CONFIG.modeReports.billing.queries.mainChart;
   try {
+    if (refresh && startDate && endDate) {
+      const freshHref = await triggerFreshModeRun(auth, reportToken, { startDate, endDate });
+      if (freshHref) {
+        const freshResult = await fetchModeRunMainChartRows(auth, freshHref, mainQueryToken);
+        if (freshResult) {
+          return {
+            source: "mode-live-fresh-run",
+            runToken: freshResult.runToken,
+            rows: freshResult.rows,
+          };
+        }
+      }
+    }
+
     const metaRes = await fetch(`https://app.mode.com/api/instawork/reports/${reportToken}`, {
       headers: { Authorization: auth, Accept: "application/hal+json" },
       signal: AbortSignal.timeout(10000),
@@ -123,35 +211,12 @@ async function tryFetchLiveModeMainChart() {
     const meta = await metaRes.json();
     const runHref = meta?._links?.last_successful_run?.href;
     if (!runHref) return null;
-    const qrsRes = await fetch(`https://app.mode.com${runHref}/query_runs`, {
-      headers: { Authorization: auth, Accept: "application/hal+json" },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!qrsRes.ok) return null;
-    const qrsJson = await qrsRes.json();
-    const qrs = qrsJson?._embedded?.query_runs || [];
-    const match = qrs.find((qr) => qr._links?.query?.href?.endsWith(`/${mainQueryToken}`));
-    const resultHref = match?._links?.result?.href;
-    if (!resultHref) return null;
-    const csvRes = await fetch(`https://app.mode.com${resultHref}/content.csv`, {
-      headers: { Authorization: auth, Accept: "text/csv" },
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!csvRes.ok) return null;
-    const buf = Buffer.from(await csvRes.arrayBuffer());
-    const unz = buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b ? gunzipSync(buf) : buf;
-    const allRows = parseCsv(unz.toString("utf8"), { asObjects: true });
-    const sonestaRows = allRows.filter(
-      (r) =>
-        String(r.vms_tag || "").trim() === "enterprise_vmssonesta" ||
-        String(r.company_id || "").trim() === "15806" ||
-        /sonesta|nautilus/i.test(String(r.company_name || ""))
-    );
-    if (sonestaRows.length > 0) {
+    const latestResult = await fetchModeRunMainChartRows(auth, runHref, mainQueryToken);
+    if (latestResult) {
       return {
         source: "mode-live-api",
-        runToken: runHref.split("/").pop(),
-        rows: sonestaRows,
+        runToken: latestResult.runToken,
+        rows: latestResult.rows,
       };
     }
   } catch {
@@ -162,7 +227,7 @@ async function tryFetchLiveModeMainChart() {
 
 /**
  * Fetch Sonesta VMS shift rows for the requested rolling window [startDate .. endDate].
- * Combines live Mode API (when accessible) with the verified Redshift `Main Chart` (64cc7da5ded2) dataset.
+ * Combines live Mode API (triggering a fresh run when refresh=true) with the verified Redshift `Main Chart` (64cc7da5ded2) dataset.
  */
 export async function fetchSonestaShiftRows({ startDate, endDate, refresh = false } = {}) {
   const memKey = `${startDate}|${endDate}`;
@@ -177,7 +242,7 @@ export async function fetchSonestaShiftRows({ startDate, endDate, refresh = fals
   let runToken = "0ffc1722768d";
   let allRows = loadSeededRedshiftRows();
 
-  const liveMode = await tryFetchLiveModeMainChart();
+  const liveMode = await tryFetchLiveModeMainChart({ startDate, endDate, refresh });
   if (liveMode && liveMode.rows.length > 0) {
     source = liveMode.source;
     runToken = liveMode.runToken;

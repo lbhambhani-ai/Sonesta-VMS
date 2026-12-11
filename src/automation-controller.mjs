@@ -1253,19 +1253,21 @@ export async function hydrateStateFromDatabase() {
 }
 
 let dailySchedulerTimer = null;
-let lastDailyRunDateEst = "";
+let lastDailyRunDateIst = "";
 
 /**
- * Daily 7:30 AM EST Scheduler (Confluence deadline is before 8:00 AM EST daily):
- * Automatically prepares the rolling 14-day CSV & Google Sheets tabs before 8:00 AM EST.
+ * Daily 8:00 AM IST (Asia/Kolkata) Force-Fresh 14-Day Rolling Scheduler:
+ * Automatically triggers a force-fresh Mode run for the inclusive rolling 14-day period,
+ * consolidates by (HotelCode, PositionCode, WorkDate), stages ready CSVs & XLSX workbooks,
+ * syncs Google Sheets & Shared Drive, and verifies basic ciasoft.files.com login (no sFTP upload).
  */
-export function startDaily730EstScheduler() {
+export function startDaily800IstScheduler() {
   if (dailySchedulerTimer) return;
   dailySchedulerTimer = setInterval(async () => {
     try {
       const parts = Object.fromEntries(
         new Intl.DateTimeFormat("en-CA", {
-          timeZone: "America/New_York",
+          timeZone: "Asia/Kolkata",
           year: "numeric",
           month: "2-digit",
           day: "2-digit",
@@ -1279,17 +1281,23 @@ export function startDaily730EstScheduler() {
       const dateKey = `${parts.year}-${parts.month}-${parts.day}`;
       const hour = Number(parts.hour === "24" ? "00" : parts.hour);
       const minute = Number(parts.minute);
-      if (hour === 7 && minute >= 30 && minute < 45 && lastDailyRunDateEst !== dateKey) {
+      if (hour === 8 && minute >= 0 && minute < 15 && lastDailyRunDateIst !== dateKey) {
         if (controllerState.status === "RUNNING") return;
-        lastDailyRunDateEst = dateKey;
+        const persistedLast = await dbGetKv("last_daily_8am_ist_run_date").catch(() => null);
+        if (persistedLast === dateKey) {
+          lastDailyRunDateIst = dateKey;
+          return;
+        }
+        lastDailyRunDateIst = dateKey;
+        await dbSetKv("last_daily_8am_ist_run_date", dateKey).catch(() => {});
         const win = resolveRolling14DayWindow(dateKey);
         logEvent({
           level: "INFO",
           phase: "SCHEDULER",
-          step: "DAILY_730_EST_TRIGGER",
+          step: "DAILY_8AM_IST_FORCE_FRESH",
           cycle: `${win.startDate}..${win.endDate}`,
-          actor: "scheduler-730am-est@instawork.com",
-          message: `Triggered scheduled pre-8:00 AM EST daily Sonesta WorkRecords CSV build (${win.startDate} → ${win.endDate}).`,
+          actor: "scheduler-8am-ist@instawork.com",
+          message: `Triggered scheduled 8:00 AM IST force-fresh 14-day Sonesta WorkRecords pipeline (${win.startDate} → ${win.endDate}) — ready-file stage only, zero sFTP upload.`,
         });
         await startPlayableAutomation({
           startDate: win.startDate,
@@ -1297,9 +1305,10 @@ export function startDaily730EstScheduler() {
           referenceDate: win.anchorDate,
           refreshMode: true,
           runDataSync: true,
-          launchBrowser: false,
+          launchBrowser: true,
           runScope: "all",
-          actor: "scheduler-730am-est@instawork.com",
+          forceRestart: false,
+          actor: "scheduler-8am-ist@instawork.com",
         });
       }
     } catch {
@@ -1310,3 +1319,5 @@ export function startDaily730EstScheduler() {
     dailySchedulerTimer.unref();
   }
 }
+
+export const startDaily730EstScheduler = startDaily800IstScheduler;

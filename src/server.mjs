@@ -164,6 +164,29 @@ export function startDashboardServer(port = Number(process.env.PORT || 5080)) {
       const urlObj = new URL(req.url, `http://${req.headers.host || "localhost"}`);
       const pathname = urlObj.pathname;
 
+      if (pathname === "/health" || pathname === "/healthz") {
+        sendJson(res, 200, { ok: true, status: controllerState.status, service: "sonesta-labor-studio" });
+        return;
+      }
+
+      if (pathname === "/" && req.method === "HEAD") {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        res.end();
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/" && !req.headers.cookie) {
+        const ua = String(req.headers["user-agent"] || "");
+        const accept = String(req.headers.accept || "");
+        const isProbe =
+          /GoogleHC|kube-probe|Replit|HealthCheck|Go-http-client|UptimeRobot/i.test(ua) ||
+          (!accept.includes("text/html") && !/Mozilla|Chrome|Safari|Firefox/i.test(ua));
+        if (isProbe) {
+          sendJson(res, 200, { ok: true, service: "sonesta-labor-studio" });
+          return;
+        }
+      }
+
       if (req.method === "GET" && FAVICON_ROUTES[pathname]) {
         const asset = FAVICON_ROUTES[pathname];
         const filePath = resolve(PUBLIC_DIR, asset.file);
@@ -602,6 +625,13 @@ export function startDashboardServer(port = Number(process.env.PORT || 5080)) {
   });
 
   const host = "0.0.0.0";
+  server.on("error", (err) => {
+    if (err?.code === "EADDRINUSE") {
+      console.warn(`[server] Port ${port} already in use; skipping duplicate listener.`);
+      return;
+    }
+    console.error(`[server] Listener error on port ${port}:`, err);
+  });
   server.listen(port, host, () => {
     console.log(`Sonesta WorkRecords Labor Studio running at http://127.0.0.1:${port}`);
   });
@@ -612,6 +642,13 @@ const isMain =
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const primaryPort = Number(process.env.PORT || 5080);
+  const isReplit = Boolean(
+    process.env.REPL_ID || process.env.REPL_SLUG || process.env.REPLIT_DOMAINS || process.env.REPLIT_DEPLOYMENT
+  );
+  const primaryPort = isReplit ? 5000 : Number(process.env.PORT || 5080);
   startDashboardServer(primaryPort);
+  const envPort = Number(process.env.PORT || 0);
+  if (envPort && envPort !== primaryPort) {
+    startDashboardServer(envPort);
+  }
 }
