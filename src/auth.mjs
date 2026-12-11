@@ -123,7 +123,7 @@ export function getSessionUser(req) {
   if (!data || !data.user || !data.user.email || !data.sid) return null;
   if (!data.exp || Date.now() > data.exp) return null;
   if (revokedSessionIds.has(data.sid)) return null;
-  if (data.user.auth_method !== "google" && data.user.auth_method !== "basic") return null;
+  if (data.user.auth_method !== "google") return null;
   const email = String(data.user.email).toLowerCase();
   if (!isAllowedEmail(email)) return null;
   const emailDomain = email.split("@")[1] || CONFIG.allowedEmailDomain;
@@ -132,7 +132,7 @@ export function getSessionUser(req) {
     name: data.user.name || email.split("@")[0],
     picture: data.user.picture || "",
     hd: data.user.hd || emailDomain,
-    auth_method: data.user.auth_method || "basic",
+    auth_method: "google",
     isAdmin: isAdminEmail(email),
   };
 }
@@ -438,27 +438,18 @@ export function renderLoginHtml({ error = "", loggedOut = false, nextPath = "/cy
       </p>
       ${loggedOut ? `<div class="notice-banner" role="status"><span>✓</span><span>You have been logged out of your studio session.</span></div>` : ""}
       ${escapedErr ? `<div class="error-banner" role="alert">${escapedErr}</div>` : ""}
-      <form method="POST" action="/auth/basic" style="display:flex;flex-direction:column;gap:12px;margin-bottom:16px;">
-        <input type="hidden" name="next" value="${sanitizeNextPath(nextPath)}" />
-        <div>
-          <label style="display:block;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;">Username</label>
-          <input type="text" name="username" value="${CONFIG.filesComUsername}" placeholder="sonftp" required style="width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line-strong);background:var(--paper);font-family:'IBM Plex Mono',monospace;font-size:13.5px;color:var(--ink);" />
-        </div>
-        <div>
-          <label style="display:block;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:5px;">Password</label>
-          <input type="password" name="password" placeholder="••••••••" required style="width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line-strong);background:var(--paper);font-family:'IBM Plex Mono',monospace;font-size:13.5px;color:var(--ink);" />
-        </div>
-        <button type="submit" class="shimmer-cta">
-          <span>Sign In (Username &amp; Password)</span>
-          <span style="margin-left:auto;" aria-hidden="true">→</span>
-        </button>
-      </form>
-      <a href="/auth/google?next=${encodeURIComponent(sanitizeNextPath(nextPath))}" class="shimmer-cta" style="background:var(--paper);color:var(--ink);border:1px solid var(--line-strong);box-shadow:none;">
-        <span>Continue with Google SSO</span>
+      <a href="/auth/google?next=${encodeURIComponent(sanitizeNextPath(nextPath))}" class="shimmer-cta">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span>Continue with Google</span>
         <span style="margin-left:auto;" aria-hidden="true">→</span>
       </a>
       <div class="meta-box">
-        <span>Supports basic Username &amp; Password login (<code>sonftp</code>) or Google Workspace SSO (@${CONFIG.allowedEmailDomain}).</span>
+        <span>Sign-in is verified by Google Workspace SSO. Restricted to @${CONFIG.allowedEmailDomain} and @dr.instawork.com accounts.</span>
       </div>
     </main>
   </div>

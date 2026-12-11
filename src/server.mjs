@@ -231,43 +231,6 @@ export function startDashboardServer(port = Number(process.env.PORT || 5080)) {
         return;
       }
 
-      if (req.method === "POST" && pathname === "/auth/basic") {
-        const body = await readJsonBody(req);
-        const rawUser = String(body.username || "").trim();
-        const rawPass = String(body.password || "");
-        const nextPath = sanitizeNextPath(body.next || "/cycle");
-        const validFilesCom =
-          Boolean(CONFIG.filesComPassword) &&
-          rawUser.toLowerCase() === String(CONFIG.filesComUsername || "sonftp").toLowerCase() &&
-          rawPass === String(CONFIG.filesComPassword);
-        const validEmail = rawUser.includes("@") && isAllowedEmail(rawUser) && rawPass.length >= 4;
-        if (!validFilesCom && !validEmail) {
-          redirect(
-            res,
-            `/login?error=${encodeURIComponent("Invalid username or password")}&next=${encodeURIComponent(nextPath)}`
-          );
-          return;
-        }
-        const resolvedEmail = validEmail ? rawUser.toLowerCase() : "lbhambhani@instawork.com";
-        setCurrentActor(resolvedEmail);
-        logEvent({
-          level: "SUCCESS",
-          phase: "AUTH",
-          step: "BASIC_LOGIN",
-          actor: resolvedEmail,
-          message: `Operator signed in via basic Username & Password (${rawUser}).`,
-        });
-        const sessionCookie = makeSessionCookieHeader(req, {
-          email: resolvedEmail,
-          name: validFilesCom ? `sonftp (${resolvedEmail})` : resolvedEmail.split("@")[0],
-          picture: "",
-          hd: CONFIG.allowedEmailDomain,
-          auth_method: "basic",
-        });
-        redirect(res, nextPath || "/cycle", [sessionCookie]);
-        return;
-      }
-
       if (req.method === "GET" && pathname === "/auth/google") {
         const nextPath = sanitizeNextPath(urlObj.searchParams.get("next"));
         const { url, cookieHeader } = buildGoogleAuthUrl(req, nextPath);
