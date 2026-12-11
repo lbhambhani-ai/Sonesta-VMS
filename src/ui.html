@@ -1314,46 +1314,18 @@
               <div class="preset-bar" id="dynamicPresetBar"></div>
             </div>
 
-            <div class="run-scope-deck" style="margin-bottom:14px;">
-              <div class="scope-kicker">
-                <span>1 · Secured sFTP Basic Login (ciasoft.files.com)</span>
-                <span class="mono" style="color:var(--good);">Username &amp; Password Entry Only · No File Put Inside Folder</span>
-              </div>
-              <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:10px;align-items:end;margin-top:8px;">
-                <div>
-                  <label style="display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);margin-bottom:4px;">Site URL</label>
-                  <input id="filesComSiteInput" type="text" value="https://ciasoft.files.com/" readonly style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line-strong);background:var(--paper);font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);" />
-                </div>
-                <div>
-                  <label style="display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);margin-bottom:4px;">User Name</label>
-                  <input id="filesComUserInput" type="text" value="sonftp" placeholder="sonftp" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);font-family:var(--mono);font-size:12.5px;color:var(--ink);" oninput="syncCredInputs(this.value, null)" />
-                </div>
-                <div>
-                  <label style="display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);margin-bottom:4px;">Password</label>
-                  <input id="filesComPassInput" type="password" value="" placeholder="Uses .env password if blank" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);font-family:var(--mono);font-size:12.5px;color:var(--ink);" oninput="syncCredInputs(null, this.value)" />
-                </div>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" class="ghost" onclick="togglePassVisibility()" id="togglePassBtn" style="padding:9px 11px;font-size:11.5px;">Show</button>
-                  <button type="button" class="cta-launch-btn" onclick="onBrowserOnlyClick()" style="padding:9px 16px;font-size:12.5px;white-space:nowrap;">
-                    <span>Login to sFTP Only</span>
-                    <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
             <div class="run-scope-deck">
               <input type="hidden" id="selectedRunScope" value="all" />
               <div class="scope-kicker">
                 <span>Select Sonesta Workflow Mode</span>
-                <span id="scopeSelectionHint">Full Pipeline (14-Day CSV + Sheets + ciasoft.files.com Basic Login · No Upload)</span>
+                <span id="scopeSelectionHint">Full Pipeline (14-Day CSV + Sheets + Auto ciasoft.files.com Login · No Upload)</span>
               </div>
 
               <div class="scope-cards">
                 <button type="button" class="scope-card active" data-scope="all" onclick="selectRunScope('all', this)">
                   <div class="scope-badge">01 · Full Ready Stage</div>
-                  <div class="scope-title">Consolidate + sFTP Login</div>
-                  <div class="scope-desc">Build 14-day CSVs, sync Google Sheets &amp; Drive, and log into ciasoft.files.com with Username &amp; Password (no file put inside folder)</div>
+                  <div class="scope-title">Consolidate + Auto sFTP Login</div>
+                  <div class="scope-desc">Build 14-day CSVs, sync Google Sheets &amp; Drive, and auto-login to ciasoft.files.com from Secrets (no file uploaded)</div>
                 </button>
 
                 <button type="button" class="scope-card" data-scope="consolidate_only" onclick="selectRunScope('consolidate_only', this)">
@@ -1363,9 +1335,9 @@
                 </button>
 
                 <button type="button" class="scope-card" data-scope="verify_ftp" onclick="selectRunScope('verify_ftp', this)">
-                  <div class="scope-badge">03 · Basic Login Only</div>
-                  <div class="scope-title">sFTP Username &amp; Password Login</div>
-                  <div class="scope-desc">Launch live Chromium session and enter Username (sonftp) &amp; Password on ciasoft.files.com (no folder upload)</div>
+                  <div class="scope-badge">03 · Auto sFTP Login</div>
+                  <div class="scope-title">Auto-Login ciasoft.files.com</div>
+                  <div class="scope-desc">Launch live Chromium session and automatically sign into ciasoft.files.com using Secrets (no folder upload)</div>
                 </button>
 
                 <button type="button" class="scope-card" data-scope="include_supplementary" onclick="selectRunScope('include_supplementary', this)">
@@ -1415,11 +1387,7 @@
             <button id="btnStop" class="ctrl-btn stop" onclick="onStopClick()">Stop</button>
           </div>
           <div class="transport-btns" style="align-items:center;">
-            <span class="mono" style="font-size:11px;color:var(--ink-soft);">User:</span>
-            <input id="sessionUserInput" type="text" value="sonftp" style="width:88px;padding:6px 9px;border-radius:8px;border:1px solid var(--line-strong);background:var(--card);font-family:var(--mono);font-size:12px;" oninput="syncCredInputs(this.value, null)" />
-            <span class="mono" style="font-size:11px;color:var(--ink-soft);">Pass:</span>
-            <input id="sessionPassInput" type="password" value="" placeholder="(.env)" style="width:96px;padding:6px 9px;border-radius:8px;border:1px solid var(--line-strong);background:var(--card);font-family:var(--mono);font-size:12px;" oninput="syncCredInputs(null, this.value)" />
-            <button class="ctrl-btn secondary" onclick="onBrowserOnlyClick()">Login to ciasoft.files.com (No Upload)</button>
+            <button class="ctrl-btn secondary" onclick="onBrowserOnlyClick()">Auto-Login ciasoft.files.com (No Upload)</button>
             <button class="ctrl-btn secondary" onclick="onSyncOnlyClick()">Build CSV &amp; Sync Sheets</button>
             <span id="frameTimestamp" class="mono" style="font-size:12px;color:var(--ink-soft);align-self:center;">1280×760</span>
           </div>
@@ -1797,43 +1765,14 @@
       if (badge) badge.textContent = next ? "LIVE" : "Auto 2h";
     }
 
-    function syncCredInputs(u, p) {
-      if (u !== null) {
-        const a = document.getElementById("filesComUserInput");
-        const b = document.getElementById("sessionUserInput");
-        if (a && a.value !== u) a.value = u;
-        if (b && b.value !== u) b.value = u;
-      }
-      if (p !== null) {
-        const a = document.getElementById("filesComPassInput");
-        const b = document.getElementById("sessionPassInput");
-        if (a && a.value !== p) a.value = p;
-        if (b && b.value !== p) b.value = p;
-      }
-    }
-
-    function togglePassVisibility() {
-      const a = document.getElementById("filesComPassInput");
-      const b = document.getElementById("sessionPassInput");
-      const btn = document.getElementById("togglePassBtn");
-      const nextType = a && a.type === "password" ? "text" : "password";
-      if (a) a.type = nextType;
-      if (b) b.type = nextType;
-      if (btn) btn.textContent = nextType === "password" ? "Show" : "Hide";
-    }
-
     function getCyclePayload(extra = {}) {
       const forceFresh = document.getElementById("forceFreshModeInput")?.value === "1";
-      const filesComUsername = (document.getElementById("filesComUserInput")?.value || "sonftp").trim();
-      const filesComPassword = document.getElementById("filesComPassInput")?.value || "";
       return {
         startDate: document.getElementById("startDate").value,
         endDate: document.getElementById("endDate").value,
         referenceDate: document.getElementById("endDate").value,
         runScope: document.getElementById("selectedRunScope")?.value || "all",
         refreshMode: forceFresh,
-        filesComUsername,
-        filesComPassword,
         ...extra,
       };
     }
