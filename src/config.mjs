@@ -83,6 +83,7 @@ export const CONFIG = {
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e && !e.endsWith("@dr.instawork.com")),
   allowedRedirectUris: [
+    "https://sonesta-studio.replit.app/auth/callback",
     "http://127.0.0.1:5080/auth/callback",
     "http://localhost:5080/auth/callback",
   ],
