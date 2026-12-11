@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sonesta Daily Labor Upload Process Guide · WorkRecords Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
+  <link rel="shortcut icon" href="/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f4f1ea;
+      --paper-2: #ebe6dc;
+      --card: #fffcf7;
+      --ink: #1c1915;
+      --ink-soft: #5c564c;
+      --line: rgba(28, 25, 21, 0.12);
+      --good: #1f6b45;
+      --warn: #8a5a12;
+      --bad: #9f2d3a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Instrument Sans", sans-serif;
+      line-height: 1.55;
+      padding: 40px 24px 80px;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    .kicker {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+    h1 {
+      font-family: "Instrument Serif", serif;
+      font-weight: 400;
+      font-size: 52px;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin: 8px 0 12px;
+    }
+    h1 em { font-style: italic; }
+    h2 {
+      font-family: "Instrument Serif", serif;
+      font-weight: 400;
+      font-size: 30px;
+      margin: 28px 0 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 24px 28px;
+      margin-bottom: 18px;
+      box-shadow: 0 18px 50px -28px rgba(28, 25, 21, 0.35);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      background: #f7f4ee;
+    }
+    code {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      background: var(--paper-2);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .back-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      background: var(--card);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="/cycle" class="back-pill">← Back to Sonesta Studio</a>
+    <div class="kicker">Standard Operating Procedure · Confluence DR 4925751356</div>
+    <h1>Sonesta Daily Labor <em>Upload Process</em></h1>
+    <p style="color:var(--ink-soft);max-width:70ch;margin-bottom:24px;">
+      Daily consolidation of Sonesta VMS shifts by Hotel Code, WorkRecords Position Code, and Shift Start Date covering a rolling 14-day period. Ready CSV files are staged locally and synced to Google Sheets &amp; Shared Drive before 8:00 AM EST daily.
+    </p>
+
+    <div class="card">
+      <h2>1. Core Specifications &amp; Links</h2>
+      <table>
+        <tbody>
+          <tr><th>Mode Report</th><td><a href="https://app.mode.com/instawork/reports/1a24f49cf791/runs/513c58586f97" target="_blank">The Real VMS Billing (1a24f49cf791)</a> · Query <code>64cc7da5ded2</code> (Main Chart) &amp; <code>1ebc90a309a1</code> (VMS Sonesta)</td></tr>
+          <tr><th>Target sFTP Portal</th><td><a href="https://ciasoft.files.com/files/CustomerData/SON/WorkRecords" target="_blank">https://ciasoft.files.com/</a> · Username: <code>sonftp</code> · Folder: <code>/CustomerData/SON/WorkRecords</code></td></tr>
+          <tr><th>File Naming</th><td><code>SON_Labor-Instawork-YYYYMMDD.csv</code> &amp; <code>SON_Labor-WorkRecords-YYYYMMDD.csv</code> (no spaces)</td></tr>
+          <tr><th>Rolling Window</th><td>Always covers a rolling 14-day period ending on the report anchor date.</td></tr>
+          <tr><th>Stage Policy</th><td><strong>Ready-File Stage Only</strong> — Generates and validates CSV/XLSX files locally and in Google Sheets/Drive, and opens <code>/CustomerData/SON/WorkRecords</code> in read-only mode without uploading.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>2. Consolidation &amp; Billing Formula Rules</h2>
+      <ul style="padding-left:20px;display:flex;flex-direction:column;gap:8px;">
+        <li><strong>Grouping Key:</strong> Consolidate all shifts sharing the same <code>(HotelCode, PositionCode, WorkDate)</code> into a single CSV row regardless of shift times, sub-locations (e.g. Housekeeping vs. BOH vs. Banquets), or number of Pros.</li>
+        <li><strong>Blank Descriptions:</strong> Leave <code>HotelDes</code> and <code>PositionDes</code> blank (<code>""</code>), and set <code>VendorID = "Instawork"</code>.</li>
+        <li><strong>Regular &amp; Overtime Billing:</strong>
+          <br/>• When <code>OTHours = 0</code>: <code>RegHrsBill = total_paid</code> (or <code>Regular Hours × Partner Rate</code>) and <code>OTHrsBill = 0</code>.
+          <br/>• When <code>OTHours &gt; 0</code>: Calculate <code>RegHrsBill = Regular Hours × Partner Rate</code> and <code>OTHrsBill = Overtime Hours × Partner Rate × 1.5</code> per shift before summing across Pros with differing partner rates.
+          <br/>• <code>TotalHrsBill = RegHrsBill + OTHrsBill</code>.
+        </li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>3. IW_BL_WR Position Code Mapping Table</h2>
+      <table>
+        <thead>
+          <tr><th>Beeline Position</th><th>Instawork Position</th><th>Work Records ID (PositionCode)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Full-Steward</td><td>Dishwasher</td><td><code>110620</code></td></tr>
+          <tr><td>Full-Engineer</td><td>Engineer</td><td><code>173230</code></td></tr>
+          <tr><td>Full-Banquet Server</td><td>Event Server</td><td><code>117800</code></td></tr>
+          <tr><td>Full-Banquet Houseperson</td><td>Event Setup and Takedown</td><td><code>117840</code></td></tr>
+          <tr><td>Full-Banquet Server</td><td>Food service worker</td><td><code>105120</code></td></tr>
+          <tr><td>Full/Focused-Guest Service Agent</td><td>Guest Service Representative</td><td><code>100230</code></td></tr>
+          <tr><td>Full/Focused-Room Attendant</td><td>Hotel Housekeeper</td><td><code>100620</code></td></tr>
+          <tr><td>Full/Focused-Room Attendant</td><td>Housekeeper - General</td><td><code>100620</code></td></tr>
+          <tr><td>Full-Banquet Houseperson</td><td>Houseman</td><td><code>117840</code></td></tr>
+          <tr><td>Full-Cook</td><td>Line Cook</td><td><code>110450</code></td></tr>
+          <tr><td>Full-Engineer</td><td>Maintenance Technician</td><td><code>173230</code></td></tr>
+          <tr><td>Full-Public Area Attendant</td><td>Security</td><td><code>100640</code></td></tr>
+          <tr><td>Full-Laundry Attendant</td><td>Laundry Attendant</td><td><code>174955</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

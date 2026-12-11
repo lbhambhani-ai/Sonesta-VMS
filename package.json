@@ -1,0 +1,19 @@
+{
+  "name": "sonesta-labor-studio",
+  "version": "1.0.0",
+  "description": "Sonesta Daily Labor Upload Studio — Rolling 14-day WorkRecords CSV consolidation, Google Sheets sync, and embedded ciasoft.files.com browser session (ready-file stage, no upload).",
+  "main": "src/server.mjs",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dashboard": "node src/server.mjs",
+    "generate": "node src/cli.mjs generate",
+    "stage": "node src/cli.mjs stage",
+    "run-all": "node src/cli.mjs all"
+  },
+  "dependencies": {
+    "pg": "^8.23.1",
+    "playwright": "^1.64.0",
+    "xlsx": "^0.18.5"
+  }
+}

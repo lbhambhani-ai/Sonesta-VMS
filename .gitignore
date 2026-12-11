@@ -1,0 +1,22 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*service_account*.json
+*.pem
+*.key
+.session_secret
+
+# Dependencies
+node_modules
+node_modules/
+
+# Runtime outputs, caches, logs, screenshots
+output/
+*.log
+
+# Local tooling / OS metadata
+.playbook/
+graphify-out/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <!-- Deep warm espresso-obsidian studio surface -->
+    <linearGradient id="bgGrad" x1="8" y1="4" x2="56" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#28231e"/>
+      <stop offset="52%" stop-color="#171411"/>
+      <stop offset="100%" stop-color="#0d0b09"/>
+    </linearGradient>
+    <!-- Soft warm gallery spotlight -->
+    <radialGradient id="topGlow" cx="22" cy="14" r="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f5e6ca" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#f5e6ca" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Champagne gold frame -->
+    <linearGradient id="frameGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f6e7c8" stop-opacity="0.48"/>
+      <stop offset="48%" stop-color="#c9a568" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#f0dcba" stop-opacity="0.36"/>
+    </linearGradient>
+    <!-- Warm ivory-to-champagne monogram gradient -->
+    <linearGradient id="goldText" x1="18" y1="14" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffaf0"/>
+      <stop offset="52%" stop-color="#eedbb7"/>
+      <stop offset="100%" stop-color="#c99f5b"/>
+    </linearGradient>
+    <!-- Royal Sonesta hospitality star gold -->
+    <linearGradient id="starGold" x1="42" y1="9" x2="55" y2="23" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fff6db"/>
+      <stop offset="100%" stop-color="#d4a656"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Base squircle -->
+  <rect width="64" height="64" rx="16" fill="url(#bgGrad)"/>
+  <rect width="64" height="64" rx="16" fill="url(#topGlow)"/>
+
+  <!-- Inner hairline gilded border -->
+  <rect x="3" y="3" width="58" height="58" rx="13" stroke="url(#frameGrad)" stroke-width="1.25"/>
+
+  <!-- Subtle architectural hotel crest ring -->
+  <circle cx="31" cy="34" r="20.5" stroke="#e5cfa8" stroke-opacity="0.11" stroke-width="1"/>
+
+  <!-- Sculpted Sonesta "S" monogram (clean pure vector path, zero font dependency) -->
+  <path
+    d="M41.3 21.7C39.2 18.7 35.6 17.1 31.1 17.1C24.3 17.1 19.3 20.7 19.3 26.2C19.3 31.5 23.6 33.9 30.2 35.6C35.8 37.0 37.9 38.4 37.9 41.5C37.9 44.8 34.7 47.0 30.0 47.0C25.8 47.0 22.6 45.4 20.5 42.4L16.7 45.9C19.6 49.9 24.3 52.0 30.1 52.0C38.1 52.0 43.5 47.8 43.5 41.2C43.5 35.3 39.2 32.8 32.4 31.1C27.0 29.7 25.0 28.4 25.0 25.6C25.0 23.0 27.5 21.4 31.1 21.4C34.3 21.4 36.6 22.6 38.0 24.8L41.3 21.7Z"
+    fill="url(#goldText)"
+  />
+
+  <!-- 4-point hospitality star crest (top-right) -->
+  <path
+    d="M49 9.5L50.8 14.2L55.5 16L50.8 17.8L49 22.5L47.2 17.8L42.5 16L47.2 14.2L49 9.5Z"
+    fill="url(#starGold)"
+  />
+
+  <!-- Studio emerald live indicator jewel (bottom-right) -->
+  <circle cx="51" cy="51" r="4.2" fill="#171411"/>
+  <circle cx="51" cy="51" r="3" fill="#1f6b45"/>
+  <circle cx="51" cy="51" r="1.6" fill="#4ade80"/>
+</svg>

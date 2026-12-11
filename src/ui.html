@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1c1915" />
+  <title>Sonesta · WorkRecords Labor Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2" />
+  <link rel="shortcut icon" href="/favicon.ico?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/studio/cycle-picker.css" />
+  <style>
+    :root {
+      --paper: #f4f1ea;
+      --paper-2: #ebe6dc;
+      --card: #fffcf7;
+      --ink: #1c1915;
+      --ink-soft: #5c564c;
+      --line: rgba(28, 25, 21, 0.1);
+      --line-strong: rgba(28, 25, 21, 0.18);
+      --wash: #e7eef8;
+      --wash-strong: #d5e2f6;
+      --good: #1f6b45;
+      --warn: #8a5a12;
+      --bad: #9f2d3a;
+      --shadow: 0 18px 50px -28px rgba(28, 25, 21, 0.45);
+      --radius: 22px;
+      --text-secondary: var(--ink-soft);
+      --accent-rose: var(--bad);
+      --accent-cyan: #1d4e89;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    body {
+      font-family: "Instrument Sans", sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+
+    .mono { font-family: "IBM Plex Mono", monospace; }
+
+    .shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+      align-items: flex-start;
+    }
+
+    .rail {
+      position: sticky;
+      top: 0;
+      width: 244px;
+      flex: 0 0 244px;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px 16px;
+      border-right: 1px solid var(--line);
+      background: #f7f4ee;
+      z-index: 36;
+    }
+
+    .mark {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 4px 8px 22px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .mark-glyph {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--ink);
+      color: var(--paper);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 8px 18px -8px rgba(28, 25, 21, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .mark-glyph svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .mark-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mark-badge {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(28, 25, 21, 0.08);
+      color: var(--ink-soft);
+      text-transform: uppercase;
+    }
+
+    .mark strong {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .mark em {
+      display: block;
+      font-family: "Instrument Serif", serif;
+      font-style: italic;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--ink-soft);
+    }
+
+    .nav-item:hover { background: rgba(28, 25, 21, 0.04); color: var(--ink); }
+
+    .nav-item.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .nav-idx {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      opacity: 0.55;
+    }
+
+    .nav-label {
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    .rail-foot {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .rail-link {
+      text-decoration: none;
+      font-size: 13px;
+      color: var(--ink-soft);
+      padding: 7px 12px;
+      border-radius: 10px;
+    }
+
+    .rail-link:hover { background: rgba(28, 25, 21, 0.04); color: var(--ink); }
+
+    .stage {
+      flex: 1;
+      min-width: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: rgba(244, 241, 234, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(28, 25, 21, 0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: nowrap;
+      padding: 10px 28px 8px;
+    }
+
+    .view-kicker {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .view-title {
+      font-family: "Instrument Serif", serif;
+      font-weight: 400;
+      font-size: 32px;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .view-title em { font-style: italic; }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      padding-bottom: 2px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      background: var(--paper-2);
+      color: var(--ink);
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .pill.idle { background: #efeae2; color: #3f3a33; }
+    .pill.running { background: #e5f3ea; color: var(--good); }
+    .pill.paused { background: #f8efd8; color: var(--warn); }
+    .pill.stopped, .pill.error { background: #f8e6e8; color: var(--bad); }
+    .pill.completed { background: var(--wash); color: #1d4e89; }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .pill.running .pulse-dot { animation: pulse 1.2s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .view {
+      display: none;
+      flex: 1 0 auto;
+      padding: 10px 28px 18px;
+    }
+
+    .view.active { display: block; }
+
+    .view[data-view="session"].active,
+    .view[data-view="sheets"].active,
+    .view[data-view="activity"].active {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      height: calc(100vh - 76px);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .view[data-view="cycle"].active {
+      overflow: visible;
+      padding-bottom: 18px;
+    }
+
+    #cycle-picker {
+      position: relative;
+      z-index: 30;
+      min-height: 44px;
+    }
+
+    .picker-note {
+      margin-top: 8px;
+      max-width: 34ch;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
+    .cycle-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .cycle-copy { padding: 2px 4px 8px; }
+
+    .cycle-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cycle-copy h2 {
+      font-family: "Instrument Serif", serif;
+      font-weight: 400;
+      font-size: 36px;
+      letter-spacing: -0.035em;
+      line-height: 1.02;
+    }
+
+    .cycle-copy p.lede {
+      margin-top: 4px;
+      max-width: 68ch;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      line-height: 1.38;
+    }
+
+    .week-stepper {
+      display: flex;
+      gap: 6px;
+      margin: 0;
+    }
+
+    .week-stepper button,
+    .ghost,
+    .preset-chip {
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+    }
+
+    .week-stepper button:hover,
+    .ghost:hover,
+    .preset-chip:hover { background: rgba(28, 25, 21, 0.04); }
+
+    .preset-chip.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    /* 14-day rolling strip */
+    .week-days-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .day-pill {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 7px 5px 6px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+
+    .day-pill:hover { border-color: var(--line-strong); }
+
+    .day-pill.active-anchor {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .day-pill.is-window-start:not(.active-anchor) { background: #f3f7f2; border-color: rgba(31, 107, 69, 0.25); }
+
+    .dp-dow {
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.62;
+    }
+
+    .dp-num {
+      font-family: "Instrument Serif", serif;
+      font-size: 21px;
+      line-height: 1.05;
+      margin: 2px 0 1px;
+    }
+
+    .dp-tag {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 9px;
+      letter-spacing: 0.03em;
+      opacity: 0.72;
+    }
+
+    .meta-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .meta-mini {
+      padding: 9px 12px 8px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+    }
+
+    .mm-lbl {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .mm-val {
+      margin-top: 3px;
+      font-family: "Instrument Serif", serif;
+      font-size: 21px;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .preset-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .preset-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .run-scope-deck {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .scope-kicker {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .scope-cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .scope-card {
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px 9px;
+      transition: all 0.18s ease;
+      position: relative;
+      box-shadow: var(--shadow);
+      outline: none;
+    }
+
+    .scope-card:hover {
+      border-color: var(--line-strong);
+      transform: translateY(-1px);
+    }
+
+    .scope-card.active {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .scope-badge {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.65;
+    }
+
+    .scope-title {
+      font-family: "Instrument Serif", serif;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+      margin: 2px 0 3px;
+    }
+
+    .scope-desc {
+      font-size: 11.5px;
+      opacity: 0.78;
+      line-height: 1.3;
+    }
+
+    .cycle-cta-bar {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      padding: 9px 12px 9px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .cta-summary {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      flex: 1 1 260px;
+    }
+
+    .cta-actions-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cta-summary strong {
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .cta-summary span {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+    }
+
+    @keyframes shimmerSweep {
+      0% { left: -120%; }
+      55%, 100% { left: 160%; }
+    }
+
+    .cta-launch-btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #0a0a0a;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 10px 24px -8px rgba(10, 10, 10, 0.55);
+    }
+
+    .cta-launch-btn::before,
+    .shimmer-btn-21::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 75%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+      transform: skewX(-20deg);
+      animation: shimmerSweep 3.8s infinite;
+      pointer-events: none;
+    }
+
+    .cta-launch-btn:hover { transform: translateY(-1px); }
+
+    .fresh-run-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px 6px 7px;
+      border-radius: 999px;
+      background: var(--paper);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .fresh-run-toggle.active {
+      background: #14261c;
+      border-color: #14261c;
+      color: #f4f1ea;
+    }
+
+    .fresh-run-track {
+      position: relative;
+      width: 28px;
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(28, 25, 21, 0.16);
+      flex-shrink: 0;
+    }
+
+    .fresh-run-toggle.active .fresh-run-track { background: #34d399; }
+
+    .fresh-run-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .fresh-run-toggle.active .fresh-run-thumb {
+      transform: translateX(12px);
+      background: #0c1811;
+    }
+
+    .fresh-run-badge {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(28, 25, 21, 0.08);
+      color: var(--ink-soft);
+    }
+
+    .fresh-run-toggle.active .fresh-run-badge {
+      background: rgba(52, 211, 153, 0.2);
+      color: #a7f3d0;
+    }
+
+    .act-stage-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      flex-wrap: wrap;
+      background: #23201b;
+      color: #f4f1ea;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 8px 14px;
+    }
+
+    .act-stage-hud.hidden { display: none; }
+
+    .act-stage-hud.complete {
+      background: #14261c;
+      color: #f4f1ea;
+      border-bottom-color: rgba(160, 228, 184, 0.28);
+    }
+
+    .act-hud-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 320px;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+
+    .act-hud-tag-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .act-stage-hud.complete .act-hud-tag-pill {
+      background: rgba(52, 211, 153, 0.2);
+      color: #a7f3d0;
+    }
+
+    .act-hud-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    .act-hud-sub {
+      font-size: 12px;
+      color: rgba(244, 241, 234, 0.76);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .act-hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .act-hud-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 0;
+    }
+
+    .act-hud-files:empty { display: none; }
+
+    .act-hud-files a {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f4f1ea;
+      color: #14261c;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .act-hud-files a:hover { background: #ffffff; }
+
+    .act-hud-files a.to-be-checked {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .act-steps-pills {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .act-dot-step {
+      width: 18px;
+      height: 5px;
+      border-radius: 99px;
+      background: currentColor;
+      opacity: 0.22;
+      transition: all 0.25s ease;
+    }
+
+    .act-dot-step.on {
+      width: 28px;
+      opacity: 0.95;
+    }
+
+    .metric-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }
+
+    .metric-head p { color: var(--ink-soft); max-width: 62ch; font-size: 14px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .metric {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px 18px 14px;
+      min-height: 136px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .metric-kicker {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .metric-val {
+      font-family: "Instrument Serif", serif;
+      font-size: 50px;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin: 8px 0 auto;
+    }
+
+    .metric.good .metric-val { color: var(--good); }
+    .metric.warn .metric-val { color: var(--warn); }
+    .metric.bad .metric-val { color: var(--bad); }
+
+    .metric-lbl { color: var(--ink-soft); font-size: 13px; }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .transport-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .ctrl-btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .ctrl-btn.play { background: var(--ink); color: var(--paper); }
+    .ctrl-btn.pause { background: #f3e6cc; color: #6b4a10; }
+    .ctrl-btn.stop { background: #f6e2e4; color: var(--bad); }
+    .ctrl-btn.secondary {
+      background: transparent;
+      border: 1px solid var(--line-strong);
+    }
+
+    .browser-chrome {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: #161411;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    .progress-track { height: 3px; background: #2a2622; }
+    .progress-fill { height: 100%; width: 0; background: #f4f1ea; transition: width 0.25s ease; }
+
+    .browser-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px 0;
+      overflow-x: auto;
+    }
+
+    .b-tab {
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #cfc6ba;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 10px 10px 0 0;
+      background: #241f1b;
+    }
+
+    .b-tab.active { background: #f4f1ea; color: var(--ink); }
+
+    .browser-omnibox {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 12px 8px;
+      background: #241f1b;
+      border-radius: 12px;
+      padding: 5px 8px 5px 12px;
+    }
+
+    .browser-omnibox span { color: #a3988c; font-size: 12px; }
+
+    .browser-omnibox input {
+      flex: 1;
+      background: transparent;
+      border: 0;
+      outline: none;
+      color: #f4f1ea;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+    }
+
+    .browser-omnibox .preset-chip {
+      color: #f4f1ea;
+      border-color: rgba(244, 241, 234, 0.25);
+    }
+
+    .viewport-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      margin: 0 12px 12px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 40%, #2a241e, #100e0c 70%);
+    }
+
+    #liveBrowserImg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      background: #fff;
+    }
+
+    .viewport-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 32px;
+      color: #d9d0c5;
+    }
+
+    .viewport-placeholder h4 {
+      font-family: "Instrument Serif", serif;
+      font-weight: 400;
+      font-size: 36px;
+      color: #f7f3ec;
+      margin-bottom: 8px;
+    }
+
+    .viewport-placeholder p {
+      max-width: 50ch;
+      color: #b7aea3;
+      font-size: 14px;
+    }
+
+    .sheet-toolbar, .logger-toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .field, select, .logger-toolbar input, #sheetSearchInput {
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    .sheet-tabs-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+
+    .sheet-tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--ink-soft);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .sheet-tab-btn.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .sheet-grid-wrap, .log-stream {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+    }
+
+    table.data-grid {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.data-grid th {
+      position: sticky;
+      top: 0;
+      background: #f7f4ee;
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 550;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    table.data-grid td {
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(28, 25, 21, 0.06);
+      white-space: nowrap;
+      max-width: 340px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    table.data-grid tr:hover td { background: #f8f5ef; }
+
+    .row-num {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: #a3988c;
+      text-align: right;
+      width: 42px;
+    }
+
+    .log-stream { padding: 6px; }
+    .log-item { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    .log-item:last-child { border-bottom: 0; }
+    .log-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+    .log-msg { margin-top: 4px; font-size: 14px; }
+    .log-item.SUCCESS { box-shadow: inset 3px 0 0 var(--good); }
+    .log-item.WARN { box-shadow: inset 3px 0 0 var(--warn); }
+    .log-item.ERROR { box-shadow: inset 3px 0 0 var(--bad); }
+    .log-item.INFO { box-shadow: inset 3px 0 0 #cfc6ba; }
+    .log-msg a { color: #1d4e89; }
+
+    .shimmer-btn-21 {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: #0a0a0a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      white-space: nowrap;
+    }
+
+    .auth-user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      padding: 3px 4px 3px 6px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+    }
+
+    .auth-avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #0a0a0a;
+      color: #ffffff;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      font-weight: 600;
+      display: inline-grid;
+      place-items: center;
+    }
+
+    .auth-logout-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #f4efe6;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .rail-auth-card {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--line-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .admin-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #14261c;
+      color: #e9f6ee;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .ledger-preview-card {
+      margin-top: 16px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .ledger-preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: #f7f4ee;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <a href="/cycle" class="mark" title="Sonesta · WorkRecords Labor Studio">
+        <div class="mark-glyph" aria-hidden="true">
+          <img src="/favicon.svg?v=2" alt="Sonesta WorkRecords Studio" width="38" height="38" style="display:block;width:100%;height:100%;border-radius:10px;" />
+        </div>
+        <div>
+          <div class="mark-title-row">
+            <strong>Sonesta Hotels</strong>
+            <span class="mark-badge">IW</span>
+          </div>
+          <em>WorkRecords studio</em>
+        </div>
+      </a>
+      <nav class="nav">
+        <button class="nav-item active" data-view="cycle" onclick="showView('cycle')">
+          <span class="nav-idx">01</span><span class="nav-label">Window</span>
+        </button>
+        <button class="nav-item" data-view="session" onclick="showView('session')">
+          <span class="nav-idx">02</span><span class="nav-label">Session</span>
+        </button>
+        <button class="nav-item" data-view="metrics" onclick="showView('metrics')">
+          <span class="nav-idx">03</span><span class="nav-label">Ledger</span>
+        </button>
+        <button class="nav-item" data-view="sheets" onclick="showView('sheets')">
+          <span class="nav-idx">04</span><span class="nav-label">Sheets</span>
+        </button>
+        <button id="navLogsItem" class="nav-item" data-view="activity" onclick="showView('activity')" style="display:flex;" title="Restricted to authorized Admin accounts">
+          <span class="nav-idx">05</span><span class="nav-label">Logs</span>
+          <span class="admin-pill-badge" style="margin-left:auto;">Admin</span>
+        </button>
+      </nav>
+      <div class="rail-foot">
+        <a class="rail-link" href="https://docs.google.com/spreadsheets/d/1Jnu0oLLEDcfm2FdKpKZMS0Ckriw9jyi3JsVckKUWcl4/edit" target="_blank" rel="noopener"><span>SON_Labor-Instawork</span></a>
+        <a class="rail-link" href="https://docs.google.com/spreadsheets/d/1rne1g6JNYlEKQnXTGBSukwEg6XEwyHqO-oS-Fn1cGEc/edit" target="_blank" rel="noopener"><span>Sonesta Breakdown</span></a>
+        <a class="rail-link" href="https://ciasoft.files.com/files/CustomerData/SON/WorkRecords" target="_blank" rel="noopener"><span>Files.com · WorkRecords</span></a>
+        <a class="rail-link" href="/guide" target="_blank" rel="noopener"><span>Confluence SOP guide</span></a>
+        <div id="railAuthSlot" class="rail-auth-card">
+          <div style="font-size:12px;">
+            <strong>lbhambhani@instawork.com</strong>
+            <span class="mono" style="display:block;font-size:10.5px;color:var(--ink-soft);">Admin · Ready-File Stage</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="stage">
+      <header class="topbar">
+        <div>
+          <div class="view-kicker" id="viewKicker">Rolling 14-day labor window</div>
+          <h1 class="view-title" id="viewTitle">Pick the <em>14-day window</em></h1>
+        </div>
+        <div class="top-meta">
+          <span id="todayClockBadge" class="pill mono" title="Deadline: Before 8:00 AM EST daily">Daily · Pre-8:00 AM EST</span>
+          <span id="weekRuleHint" class="pill mono">Nov 28 → Dec 11, 2026 (14d)</span>
+          <span id="statusBadge" class="pill idle">
+            <span class="pulse-dot"></span>
+            <span id="statusText">IDLE</span>
+          </span>
+          <span id="authUserBadge"></span>
+        </div>
+      </header>
+
+      <section class="view active" data-view="cycle">
+        <input type="hidden" id="anchorDate" value="2026-12-11" />
+        <input type="hidden" id="startDate" value="2026-11-28" />
+        <input type="hidden" id="endDate" value="2026-12-11" />
+
+        <div class="cycle-layout">
+          <div>
+            <div id="cycle-picker"></div>
+            <p class="picker-note">Pick any report anchor date. The studio automatically computes the inclusive rolling 14-day window ending on your selected date per Confluence SOP.</p>
+          </div>
+
+          <div class="cycle-copy">
+            <div class="cycle-head-row">
+              <h2 id="humanWeekRange">Nov 28, 2026 — Dec 11, 2026</h2>
+              <div class="week-stepper">
+                <button onclick="stepSelectedWindow(-7)">−7 days</button>
+                <button onclick="stepSelectedWindow(-1)">−1 day</button>
+                <button onclick="selectTodayWindow()">Today (14d)</button>
+                <button onclick="stepSelectedWindow(1)">+1 day</button>
+              </div>
+            </div>
+            <p class="lede">Consolidates all completed Sonesta VMS shifts across the rolling 14-day period by <strong>HotelCode</strong>, <strong>PositionCode</strong> (<code>IW_BL_WR</code>), and <strong>WorkDate</strong> into ready-to-upload CSVs (<code>SON_Labor-Instawork-YYYYMMDD.csv</code> &amp; <code>SON_Labor-WorkRecords-YYYYMMDD.csv</code>). Stops at Ready-File stage — nothing is uploaded to sFTP.</p>
+            <div class="week-days-strip" id="weekDaysStrip"></div>
+            <div class="meta-row">
+              <div class="meta-mini">
+                <div class="mm-lbl"><span>Window start</span><span>Day 1 of 14</span></div>
+                <div class="mm-val" id="metaStartDisplay">11/28/2026</div>
+              </div>
+              <div class="meta-mini">
+                <div class="mm-lbl"><span>Report anchor</span><span>Day 14 of 14</span></div>
+                <div class="mm-val" id="metaEndDisplay">12/11/2026</div>
+              </div>
+              <div class="meta-mini">
+                <div class="mm-lbl"><span>Ready CSV filename</span><span>No upload</span></div>
+                <div class="mm-val mono" id="metaFileNameDisplay" style="font-size:14.5px;margin-top:6px;">SON_Labor-WorkRecords-20261211.csv</div>
+              </div>
+            </div>
+            <div class="preset-row">
+              <div class="preset-bar" id="dynamicPresetBar"></div>
+            </div>
+
+            <div class="run-scope-deck" style="margin-bottom:14px;">
+              <div class="scope-kicker">
+                <span>1 · Secured sFTP Basic Login (ciasoft.files.com)</span>
+                <span class="mono" style="color:var(--good);">Username &amp; Password Entry Only · No File Put Inside Folder</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr auto;gap:10px;align-items:end;margin-top:8px;">
+                <div>
+                  <label style="display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);margin-bottom:4px;">Site URL</label>
+                  <input id="filesComSiteInput" type="text" value="https://ciasoft.files.com/" readonly style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line-strong);background:var(--paper);font-family:var(--mono);font-size:12.5px;color:var(--ink-soft);" />
+                </div>
+                <div>
+                  <label style="display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);margin-bottom:4px;">User Name</label>
+                  <input id="filesComUserInput" type="text" value="sonftp" placeholder="sonftp" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);font-family:var(--mono);font-size:12.5px;color:var(--ink);" oninput="syncCredInputs(this.value, null)" />
+                </div>
+                <div>
+                  <label style="display:block;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-soft);margin-bottom:4px;">Password</label>
+                  <input id="filesComPassInput" type="password" value="" placeholder="Uses .env password if blank" style="width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);font-family:var(--mono);font-size:12.5px;color:var(--ink);" oninput="syncCredInputs(null, this.value)" />
+                </div>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="ghost" onclick="togglePassVisibility()" id="togglePassBtn" style="padding:9px 11px;font-size:11.5px;">Show</button>
+                  <button type="button" class="cta-launch-btn" onclick="onBrowserOnlyClick()" style="padding:9px 16px;font-size:12.5px;white-space:nowrap;">
+                    <span>Login to sFTP Only</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="run-scope-deck">
+              <input type="hidden" id="selectedRunScope" value="all" />
+              <div class="scope-kicker">
+                <span>Select Sonesta Workflow Mode</span>
+                <span id="scopeSelectionHint">Full Pipeline (14-Day CSV + Sheets + ciasoft.files.com Basic Login · No Upload)</span>
+              </div>
+
+              <div class="scope-cards">
+                <button type="button" class="scope-card active" data-scope="all" onclick="selectRunScope('all', this)">
+                  <div class="scope-badge">01 · Full Ready Stage</div>
+                  <div class="scope-title">Consolidate + sFTP Login</div>
+                  <div class="scope-desc">Build 14-day CSVs, sync Google Sheets &amp; Drive, and log into ciasoft.files.com with Username &amp; Password (no file put inside folder)</div>
+                </button>
+
+                <button type="button" class="scope-card" data-scope="consolidate_only" onclick="selectRunScope('consolidate_only', this)">
+                  <div class="scope-badge">02 · Data &amp; CSV Only</div>
+                  <div class="scope-title">Ready CSV &amp; Sheets Only</div>
+                  <div class="scope-desc">Consolidate by HotelCode + PositionCode + WorkDate &amp; generate CSV/XLSX without launching browser</div>
+                </button>
+
+                <button type="button" class="scope-card" data-scope="verify_ftp" onclick="selectRunScope('verify_ftp', this)">
+                  <div class="scope-badge">03 · Basic Login Only</div>
+                  <div class="scope-title">sFTP Username &amp; Password Login</div>
+                  <div class="scope-desc">Launch live Chromium session and enter Username (sonftp) &amp; Password on ciasoft.files.com (no folder upload)</div>
+                </button>
+
+                <button type="button" class="scope-card" data-scope="include_supplementary" onclick="selectRunScope('include_supplementary', this)">
+                  <div class="scope-badge">04 · Extended Codes</div>
+                  <div class="scope-title">Include Extract Codes</div>
+                  <div class="scope-desc">Also map supplementary WorkRecords Extract positions (e.g. Banquet Bartender 117810)</div>
+                </button>
+              </div>
+
+              <div class="cycle-cta-bar">
+                <div class="cta-summary">
+                  <strong id="cycleCtaSummaryTitle">Ready to generate 14-day WorkRecords CSV &amp; open Files.com Session</strong>
+                  <span id="cycleCtaSummarySub">Stops at Ready-File stage · Generates SON_Labor-Instawork &amp; SON_Labor-WorkRecords CSVs locally &amp; in Drive without uploading to sFTP</span>
+                  <div class="act-hud-files" id="cycleHudFiles" style="margin-top:6px;"></div>
+                </div>
+                <div class="cta-actions-row">
+                  <input type="hidden" id="forceFreshModeInput" value="0" />
+                  <button
+                    type="button"
+                    id="forceFreshToggleBtn"
+                    class="fresh-run-toggle"
+                    role="switch"
+                    aria-checked="false"
+                    onclick="toggleForceFreshRun()"
+                  >
+                    <span class="fresh-run-track" aria-hidden="true"><span class="fresh-run-thumb"></span></span>
+                    <span>Force fresh Mode run</span>
+                    <span class="fresh-run-badge" id="forceFreshBadge">Auto 2h</span>
+                  </button>
+                  <button type="button" class="ghost" onclick="onSyncOnlyClick()">Build Ready CSVs Only</button>
+                  <button type="button" class="cta-launch-btn" id="cycleRunCtaBtn" onclick="onPlayClick(true)">
+                    <span>Run to Ready File Stage</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view="session">
+        <div class="transport">
+          <div class="transport-btns">
+            <button id="btnPlay" class="ctrl-btn play" onclick="onPlayClick(currentStatus !== 'PAUSED')">Run</button>
+            <button id="btnPause" class="ctrl-btn pause" onclick="onPauseClick()">Pause</button>
+            <button id="btnStop" class="ctrl-btn stop" onclick="onStopClick()">Stop</button>
+          </div>
+          <div class="transport-btns" style="align-items:center;">
+            <span class="mono" style="font-size:11px;color:var(--ink-soft);">User:</span>
+            <input id="sessionUserInput" type="text" value="sonftp" style="width:88px;padding:6px 9px;border-radius:8px;border:1px solid var(--line-strong);background:var(--card);font-family:var(--mono);font-size:12px;" oninput="syncCredInputs(this.value, null)" />
+            <span class="mono" style="font-size:11px;color:var(--ink-soft);">Pass:</span>
+            <input id="sessionPassInput" type="password" value="" placeholder="(.env)" style="width:96px;padding:6px 9px;border-radius:8px;border:1px solid var(--line-strong);background:var(--card);font-family:var(--mono);font-size:12px;" oninput="syncCredInputs(null, this.value)" />
+            <button class="ctrl-btn secondary" onclick="onBrowserOnlyClick()">Login to ciasoft.files.com (No Upload)</button>
+            <button class="ctrl-btn secondary" onclick="onSyncOnlyClick()">Build CSV &amp; Sync Sheets</button>
+            <span id="frameTimestamp" class="mono" style="font-size:12px;color:var(--ink-soft);align-self:center;">1280×760</span>
+          </div>
+        </div>
+        <div class="browser-chrome">
+          <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+          <div id="browserTabs" class="browser-tabs">
+            <div class="b-tab active">ciasoft.files.com · Basic Login (No Folder Upload)</div>
+          </div>
+          <div class="browser-omnibox">
+            <span>URL</span>
+            <input id="browserUrlInput" value="https://ciasoft.files.com/newSession" onkeydown="if(event.key==='Enter') navigateEmbeddedBrowser()" />
+            <button class="preset-chip" onclick="navigateEmbeddedBrowser()">Go</button>
+          </div>
+          <div id="actStageHud" class="act-stage-hud hidden" role="status" aria-live="polite">
+            <div class="act-hud-left">
+              <span id="actHudTag" class="act-hud-tag-pill">ACT I</span>
+              <span class="act-hud-title" id="actHudTitle">Preparing Sonesta 14-Day Consolidation</span>
+              <span class="act-hud-sub" id="actHudSub">Consolidating by HotelCode, PositionCode &amp; WorkDate…</span>
+            </div>
+            <div class="act-hud-right">
+              <div class="act-hud-files" id="actHudFiles"></div>
+              <div class="act-steps-pills" id="actStepsPills">
+                <span class="act-dot-step on"></span>
+                <span class="act-dot-step"></span>
+                <span class="act-dot-step"></span>
+                <span class="act-dot-step"></span>
+              </div>
+            </div>
+          </div>
+          <div class="viewport-stage" id="viewportStage" tabindex="0" onclick="onViewportClick(event)" onwheel="onViewportWheel(event)" onkeydown="onViewportKeyDown(event)">
+            <img id="liveBrowserImg" alt="Live Chromium viewport" />
+            <div id="viewportPlaceholder" class="viewport-placeholder">
+              <div>
+                <h4 id="sessionPlaceholderTitle">The session is quiet.</h4>
+                <p id="sessionPlaceholderSub">Run opens Chromium inside this frame, signs into ciasoft.files.com (sonftp) to inspect /CustomerData/SON/WorkRecords, and stages the consolidated 14-day CSVs locally. Nothing is uploaded.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view="metrics">
+        <div class="metric-head">
+          <p>Reconciliation ledger for the rolling 14-day window (<span id="ledgerWindowSpan" class="mono">2026-11-28 → 2026-12-11</span>). Consolidated by <code>HotelCode + PositionCode + WorkDate</code>.</p>
+          <span id="stepBanner" class="mono">Ready</span>
+        </div>
+        <div class="kpi-grid">
+          <article class="metric">
+            <p class="metric-kicker">Raw Mode Shifts (14d)</p>
+            <p class="metric-val" id="kpiRawShifts">81</p>
+            <p class="metric-lbl">Completed Sonesta VMS shifts in window</p>
+          </article>
+          <article class="metric good">
+            <p class="metric-kicker">Consolidated CSV Rows</p>
+            <p class="metric-val" id="kpiConsolidatedRows">35</p>
+            <p class="metric-lbl">Unique (HotelCode · PositionCode · WorkDate) rows</p>
+          </article>
+          <article class="metric">
+            <p class="metric-kicker">Active Hotels &amp; Codes</p>
+            <p class="metric-val" id="kpiHotelsPositions">4 / 8</p>
+            <p class="metric-lbl">Active Sonesta HotelCodes / WorkRecords Job IDs</p>
+          </article>
+          <article class="metric">
+            <p class="metric-kicker">Total Hours (Reg + OT)</p>
+            <p class="metric-val" id="kpiTotalHours">609.38h</p>
+            <p class="metric-lbl" id="kpiHoursBreakdown">Regular: 609.38h · Overtime: 0.00h</p>
+          </article>
+          <article class="metric good">
+            <p class="metric-kicker">TotalHrsBill (USD)</p>
+            <p class="metric-val" id="kpiTotalBill">$16,324.47</p>
+            <p class="metric-lbl" id="kpiBillBreakdown">RegHrsBill + 1.5× OTHrsBill across partner rates</p>
+          </article>
+          <article class="metric warn">
+            <p class="metric-kicker">To Be Checked (Unmapped)</p>
+            <p class="metric-val" id="kpiExceptions">1</p>
+            <p class="metric-lbl">Shifts outside 13-row IW_BL_WR table isolated for review</p>
+          </article>
+        </div>
+
+        <div class="ledger-preview-card">
+          <div class="ledger-preview-head">
+            <div>
+              <strong style="font-size:14px;">Ready-to-Upload Consolidated WorkRecords CSV Preview</strong>
+              <span class="mono" style="font-size:11.5px;color:var(--ink-soft);margin-left:8px;" id="ledgerPreviewMeta">11-column WorkRecords format (HotelDes &amp; PositionDes intentionally blank)</span>
+            </div>
+            <div class="act-hud-files" id="ledgerDownloadFiles"></div>
+          </div>
+          <div style="max-height:380px;overflow:auto;">
+            <table class="data-grid" id="ledgerPreviewTable">
+              <thead>
+                <tr>
+                  <th class="row-num">#</th>
+                  <th>HotelCode</th>
+                  <th>Property (Audit)</th>
+                  <th>PositionCode</th>
+                  <th>Instawork Position (Audit)</th>
+                  <th>Hours</th>
+                  <th>OTHours</th>
+                  <th>RegHrsBill</th>
+                  <th>OTHrsBill</th>
+                  <th>TotalHrsBill</th>
+                  <th>WorkDate</th>
+                  <th>VendorID</th>
+                  <th>Shifts / Pros</th>
+                  <th>Partner Rates</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerPreviewTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" data-view="sheets">
+        <div class="sheet-toolbar">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="viewerWorkbook" onchange="loadSheetViewer(this.value, '')">
+              <option value="labor">SON_Labor-Instawork (Primary Workbook)</option>
+              <option value="breakdown">Sonesta Breakdown (Property &amp; FTP Summary)</option>
+            </select>
+            <button class="ghost" onclick="loadSheetViewer(document.getElementById('viewerWorkbook').value, currentViewerTab)">Refresh</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input id="sheetSearchInput" placeholder="Filter rows by HotelCode, PositionCode, Date…" oninput="filterSheetRows(this.value)" />
+            <span id="sheetRowCounter" class="mono" style="font-size:12px;color:var(--ink-soft);">0 rows</span>
+            <a id="openCurrentTabLink" class="ghost" style="text-decoration:none;display:inline-flex;" href="https://docs.google.com/spreadsheets/d/1Jnu0oLLEDcfm2FdKpKZMS0Ckriw9jyi3JsVckKUWcl4/edit" target="_blank" rel="noopener">Open in Google Sheets ↗</a>
+          </div>
+        </div>
+        <div id="sheetTabsBar" class="sheet-tabs-bar"></div>
+        <div class="sheet-grid-wrap">
+          <table class="data-grid" id="sheetTable">
+            <thead id="sheetThead"></thead>
+            <tbody id="sheetTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="view" data-view="activity">
+        <div class="logger-toolbar">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input id="logSearchFilter" placeholder="Filter actions, steps, or actors…" oninput="renderEventLogs()" />
+            <select id="logSheetTarget">
+              <option value="both">Both workbooks</option>
+              <option value="labor">SON_Labor-Instawork</option>
+              <option value="breakdown">Sonesta Breakdown</option>
+            </select>
+            <input id="customLogTabName" placeholder="Custom log tab name" style="width:160px;" />
+            <button id="buildLogTabBtn" class="ctrl-btn play" onclick="buildSheetFromLogs()">Build log tab in Sheets</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span id="logCountBadge" class="pill mono">0 events</span>
+            <button class="ghost" onclick="refreshAdminLogs()">Refresh</button>
+            <button class="ghost" onclick="clearEventLogs()">Clear</button>
+          </div>
+        </div>
+        <div id="logStream" class="log-stream"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let currentViewerTab = "";
+    let loadedSheetHeaders = [];
+    let loadedSheetRows = [];
+    let eventList = [];
+    let isCurrentUserAdmin = true;
+    let currentUserEmail = "lbhambhani@instawork.com";
+    let currentStatus = "IDLE";
+
+    const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const DOW_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const VIEW_COPY = {
+      cycle: ["Rolling 14-day labor window", "Pick the <em>14-day window</em>", "01 Window", "/cycle"],
+      session: ["Live ciasoft.files.com session", "Watch the <em>run</em>", "02 Session", "/session"],
+      metrics: ["WorkRecords consolidation", "Read the <em>ledger</em>", "03 Ledger", "/ledger"],
+      sheets: ["SON_Labor-Instawork & Breakdown", "Inspect the <em>sheets</em>", "04 Sheets", "/sheets"],
+      activity: ["Admin audit trail", "Action <em>logs</em>", "05 Logs", "/logs"],
+    };
+
+    const PATH_TO_VIEW = {
+      "/": "cycle",
+      "/cycle": "cycle",
+      "/session": "session",
+      "/ledger": "metrics",
+      "/metrics": "metrics",
+      "/sheets": "sheets",
+      "/activity": "activity",
+      "/logs": "activity",
+    };
+
+    function escHtml(v) {
+      return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function showView(name, { pushHistory = true } = {}) {
+      const validName = VIEW_COPY[name] ? name : "cycle";
+      document.querySelectorAll(".view").forEach((view) => {
+        view.classList.toggle("active", view.dataset.view === validName);
+      });
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.view === validName);
+      });
+      const copy = VIEW_COPY[validName] || VIEW_COPY.cycle;
+      document.getElementById("viewKicker").textContent = copy[0];
+      document.getElementById("viewTitle").innerHTML = copy[1];
+      const routePath = copy[3] || "/cycle";
+      document.title = `${copy[2]} · Sonesta WorkRecords Studio`;
+      if (pushHistory && window.location.pathname !== routePath) {
+        window.history.pushState({ view: validName }, "", routePath);
+      }
+      if (validName === "activity") {
+        refreshAdminLogs();
+      }
+      window.scrollTo(0, 0);
+    }
+
+    window.addEventListener("popstate", () => {
+      const targetView = PATH_TO_VIEW[window.location.pathname] || "cycle";
+      showView(targetView, { pushHistory: false });
+    });
+
+    function toUsSlash(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-");
+      return `${m}/${d}/${y}`;
+    }
+
+    function toPrettyShort(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-").map(Number);
+      return `${MONTH_SHORT[m - 1]} ${d}, ${y}`;
+    }
+
+    function computeRolling14FromAnchor(anchorIso) {
+      const [y, m, d] = anchorIso.split("-").map(Number);
+      const endUtc = new Date(Date.UTC(y, m - 1, d));
+      const startUtc = new Date(endUtc.getTime() - 13 * 86400000);
+      return {
+        startDate: startUtc.toISOString().slice(0, 10),
+        endDate: endUtc.toISOString().slice(0, 10),
+        compactStamp: endUtc.toISOString().slice(0, 10).replace(/-/g, ""),
+      };
+    }
+
+    function getLocalTodayIso() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function selectAnchorDate(anchorIso, btnEl = null) {
+      if (!anchorIso) return;
+      const { startDate, endDate } = computeRolling14FromAnchor(anchorIso);
+      document.getElementById("anchorDate").value = endDate;
+      document.getElementById("startDate").value = startDate;
+      document.getElementById("endDate").value = endDate;
+      document.querySelectorAll(".preset-chip").forEach((b) => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      updateWindowDisplays();
+      renderRolling14Strip();
+    }
+
+    function stepSelectedWindow(deltaDays) {
+      const curEnd = document.getElementById("endDate").value || getLocalTodayIso();
+      const [y, m, d] = curEnd.split("-").map(Number);
+      const nextUtc = new Date(Date.UTC(y, m - 1, d) + deltaDays * 86400000);
+      selectAnchorDate(nextUtc.toISOString().slice(0, 10));
+    }
+
+    function selectTodayWindow(btnEl) {
+      selectAnchorDate(getLocalTodayIso(), btnEl);
+    }
+
+    window.applyBillingRange = function applyBillingRange(detail) {
+      if (!detail?.end && !detail?.start) return;
+      const anchor = detail.end || detail.reference || detail.start;
+      selectAnchorDate(anchor);
+    };
+
+    function renderDynamicPresets() {
+      const bar = document.getElementById("dynamicPresetBar");
+      if (!bar) return;
+      const todayIso = getLocalTodayIso();
+      const [ty, tm, td] = todayIso.split("-").map(Number);
+      const todayUtc = new Date(Date.UTC(ty, tm - 1, td));
+      const curEnd = document.getElementById("endDate").value;
+
+      const offsets = [
+        { daysBack: 0, tag: "Today's 14d Window" },
+        { daysBack: 1, tag: "Yesterday's 14d Window" },
+        { daysBack: 5, tag: "Dec 06 Confluence Sample" },
+        { daysBack: 7, tag: "Prior Week 14d Window" },
+      ];
+
+      bar.innerHTML = offsets
+        .map(({ daysBack, tag }) => {
+          const targetUtc = new Date(todayUtc.getTime() - daysBack * 86400000);
+          const endIso = targetUtc.toISOString().slice(0, 10);
+          const { startDate } = computeRolling14FromAnchor(endIso);
+          const isActive = curEnd === endIso;
+          return `<button type="button" class="preset-chip ${isActive ? "active" : ""}" onclick="selectAnchorDate('${endIso}', this)">${tag} (${toPrettyShort(startDate)} – ${toPrettyShort(endIso)})</button>`;
+        })
+        .join("");
+    }
+
+    function updateWindowDisplays() {
+      const s = document.getElementById("startDate").value;
+      const e = document.getElementById("endDate").value;
+      const stamp = e.replace(/-/g, "");
+      const [sy, sm, sd] = s.split("-").map(Number);
+      const [ey, em, ed] = e.split("-").map(Number);
+      const shortRange = `${MONTH_SHORT[sm - 1]} ${sd} → ${MONTH_SHORT[em - 1]} ${ed}, ${ey} (14d)`;
+      document.getElementById("weekRuleHint").textContent = shortRange;
+      document.getElementById("humanWeekRange").textContent = `${toPrettyShort(s)} — ${toPrettyShort(e)}`;
+      document.getElementById("metaStartDisplay").textContent = toUsSlash(s);
+      document.getElementById("metaEndDisplay").textContent = toUsSlash(e);
+      document.getElementById("metaFileNameDisplay").textContent = `SON_Labor-WorkRecords-${stamp}.csv`;
+      const ledgerSpan = document.getElementById("ledgerWindowSpan");
+      if (ledgerSpan) ledgerSpan.textContent = `${s} → ${e}`;
+      renderDynamicPresets();
+      window.dispatchEvent(new CustomEvent("billing-range", { detail: { start: s, end: e } }));
+    }
+
+    function renderRolling14Strip() {
+      const stripEl = document.getElementById("weekDaysStrip");
+      if (!stripEl) return;
+      const startIso = document.getElementById("startDate").value;
+      const endIso = document.getElementById("endDate").value;
+      const [sy, sm, sd] = startIso.split("-").map(Number);
+      const startUtc = new Date(Date.UTC(sy, sm - 1, sd));
+      let html = "";
+      for (let i = 0; i < 14; i++) {
+        const dt = new Date(startUtc.getTime() + i * 86400000);
+        const iso = dt.toISOString().slice(0, 10);
+        const isEnd = iso === endIso;
+        const isStart = i === 0;
+        const dow = DOW_SHORT[dt.getUTCDay()];
+        const tag = isEnd ? "Anchor" : isStart ? "Day 1" : `Day ${i + 1}`;
+        html += `<div class="day-pill ${isEnd ? "active-anchor" : ""} ${isStart ? "is-window-start" : ""}" onclick="selectAnchorDate('${iso}')" title="Set ${iso} as 14-day report anchor date">
+          <div class="dp-dow">${dow} · ${MONTH_SHORT[dt.getUTCMonth()]}</div>
+          <div class="dp-num">${String(dt.getUTCDate()).padStart(2, "0")}</div>
+          <div class="dp-tag">${tag}</div>
+        </div>`;
+      }
+      stripEl.innerHTML = html;
+    }
+
+    function selectRunScope(scope, btnEl) {
+      document.getElementById("selectedRunScope").value = scope;
+      document.querySelectorAll(".scope-card").forEach((c) => {
+        c.classList.toggle("active", c.dataset.scope === scope);
+      });
+      if (btnEl) btnEl.classList.add("active");
+      const labels = {
+        all: "Full Pipeline (14-Day CSV + Sheets + Files.com Session · No Upload)",
+        consolidate_only: "Ready CSV & Sheets Consolidation Only",
+        verify_ftp: "Inspect ciasoft.files.com WorkRecords Portal (Read-Only)",
+        include_supplementary: "Full Pipeline + Supplementary WorkRecords Extract Positions",
+      };
+      document.getElementById("scopeSelectionHint").textContent = labels[scope] || labels.all;
+      document.getElementById("cycleCtaSummaryTitle").textContent = `Ready to run: ${labels[scope] || labels.all}`;
+    }
+
+    function toggleForceFreshRun() {
+      const input = document.getElementById("forceFreshModeInput");
+      const btn = document.getElementById("forceFreshToggleBtn");
+      const badge = document.getElementById("forceFreshBadge");
+      const next = input.value !== "1";
+      input.value = next ? "1" : "0";
+      btn.classList.toggle("active", next);
+      btn.setAttribute("aria-checked", next ? "true" : "false");
+      if (badge) badge.textContent = next ? "LIVE" : "Auto 2h";
+    }
+
+    function syncCredInputs(u, p) {
+      if (u !== null) {
+        const a = document.getElementById("filesComUserInput");
+        const b = document.getElementById("sessionUserInput");
+        if (a && a.value !== u) a.value = u;
+        if (b && b.value !== u) b.value = u;
+      }
+      if (p !== null) {
+        const a = document.getElementById("filesComPassInput");
+        const b = document.getElementById("sessionPassInput");
+        if (a && a.value !== p) a.value = p;
+        if (b && b.value !== p) b.value = p;
+      }
+    }
+
+    function togglePassVisibility() {
+      const a = document.getElementById("filesComPassInput");
+      const b = document.getElementById("sessionPassInput");
+      const btn = document.getElementById("togglePassBtn");
+      const nextType = a && a.type === "password" ? "text" : "password";
+      if (a) a.type = nextType;
+      if (b) b.type = nextType;
+      if (btn) btn.textContent = nextType === "password" ? "Show" : "Hide";
+    }
+
+    function getCyclePayload(extra = {}) {
+      const forceFresh = document.getElementById("forceFreshModeInput")?.value === "1";
+      const filesComUsername = (document.getElementById("filesComUserInput")?.value || "sonftp").trim();
+      const filesComPassword = document.getElementById("filesComPassInput")?.value || "";
+      return {
+        startDate: document.getElementById("startDate").value,
+        endDate: document.getElementById("endDate").value,
+        referenceDate: document.getElementById("endDate").value,
+        runScope: document.getElementById("selectedRunScope")?.value || "all",
+        refreshMode: forceFresh,
+        filesComUsername,
+        filesComPassword,
+        ...extra,
+      };
+    }
+
+    let lastRenderedActKey = "";
+
+    function formatShortCompletionTime(isoStr) {
+      if (!isoStr) return "";
+      try {
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return "";
+        return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      } catch {
+        return "";
+      }
+    }
+
+    function renderActStageHud(act) {
+      const hud = document.getElementById("actStageHud");
+      if (!hud) return;
+      if (!act || !act.title) {
+        hud.classList.add("hidden");
+        lastRenderedActKey = "";
+        return;
+      }
+      const completedStamp = act.state === "complete" ? formatShortCompletionTime(act.completedAt || act.updatedAt) : "";
+      const key = `${act.tag}|${act.title}|${act.subtitle}|${act.state}|${completedStamp}`;
+      if (key === lastRenderedActKey) return;
+      const shortTag = (act.tag || "SESSION").split("·")[0].trim();
+      document.getElementById("actHudTag").textContent =
+        act.state === "complete"
+          ? `✓ READY FILE STAGE${completedStamp ? ` · ${completedStamp}` : ""}`
+          : shortTag;
+      document.getElementById("actHudTitle").textContent = act.title;
+      document.getElementById("actHudSub").textContent = act.subtitle ? `· ${act.subtitle}` : "";
+      hud.classList.toggle("complete", act.state === "complete");
+      const dots = document.querySelectorAll("#actStepsPills .act-dot-step");
+      dots.forEach((d, idx) => {
+        d.classList.toggle("on", idx < (act.index || 1));
+      });
+      hud.classList.remove("hidden");
+      lastRenderedActKey = key;
+    }
+
+    function resultFileUrl(f) {
+      return `/api/files/download?kind=${encodeURIComponent(f.kind)}&name=${encodeURIComponent(f.name)}`;
+    }
+
+    function renderResultFiles(state) {
+      const box = document.getElementById("actHudFiles");
+      const cycleBox = document.getElementById("cycleHudFiles");
+      const ledgerBox = document.getElementById("ledgerDownloadFiles");
+      const files = Array.isArray(state.resultFiles) ? state.resultFiles : [];
+      const linksHtml = files
+        .map((f) => {
+          const fname = String(f?.name || "");
+          const isCheck = /^to_be_checked_/i.test(fname);
+          const cls = isCheck ? ' class="to-be-checked"' : "";
+          const prefix = isCheck ? "⚠️ ↓ " : "↓ ";
+          return `<a${cls} href="${escHtml(resultFileUrl(f))}" download="${escHtml(f.name)}">${prefix}${escHtml(f.name)}</a>`;
+        })
+        .join("");
+      if (box) box.innerHTML = linksHtml;
+      if (cycleBox) cycleBox.innerHTML = linksHtml;
+      if (ledgerBox) ledgerBox.innerHTML = linksHtml;
+    }
+
+    function renderLedgerPreview(laborRes) {
+      if (!laborRes) return;
+      const sc = laborRes.summaryCounts;
+      if (sc) {
+        document.getElementById("kpiRawShifts").textContent = sc.rawShiftCount;
+        document.getElementById("kpiConsolidatedRows").textContent = sc.consolidatedRowCount;
+        document.getElementById("kpiHotelsPositions").textContent = `${sc.distinctHotels} / ${sc.distinctPositions}`;
+        document.getElementById("kpiTotalHours").textContent = `${sc.totalHours}h`;
+        document.getElementById("kpiHoursBreakdown").textContent = `Regular: ${sc.totalRegHours}h · Overtime: ${sc.totalOtHours}h (${sc.multiShiftConsolidatedCount} multi-pro groups)`;
+        document.getElementById("kpiTotalBill").textContent = `$${Number(sc.totalBill || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        document.getElementById("kpiBillBreakdown").textContent = `RegHrsBill: $${Number(sc.totalRegBill || 0).toFixed(2)} · OTHrsBill: $${Number(sc.totalOtBill || 0).toFixed(2)}`;
+        document.getElementById("kpiExceptions").textContent = sc.exceptionCount;
+      }
+
+      const tbody = document.getElementById("ledgerPreviewTbody");
+      const rows = laborRes.consolidatedList || [];
+      if (tbody) {
+        tbody.innerHTML = rows
+          .map(
+            (r, idx) => `<tr>
+              <td class="row-num">${idx + 1}</td>
+              <td class="mono"><strong>${escHtml(r.hotelCode)}</strong></td>
+              <td>${escHtml(r.propertyName)}</td>
+              <td class="mono"><strong>${escHtml(r.positionCode)}</strong></td>
+              <td>${escHtml(r.instaworkPosition)}</td>
+              <td class="mono">${Number(r.hours).toFixed(2)}</td>
+              <td class="mono">${Number(r.otHours).toFixed(2)}</td>
+              <td class="mono">$${Number(r.regHrsBill).toFixed(2)}</td>
+              <td class="mono">$${Number(r.otHrsBill).toFixed(2)}</td>
+              <td class="mono"><strong>$${Number(r.totalHrsBill).toFixed(2)}</strong></td>
+              <td class="mono">${escHtml(r.workDate)}</td>
+              <td>${escHtml(r.vendorId)}</td>
+              <td class="mono">${r.shiftCount} shift${r.shiftCount === 1 ? "" : "s"} / ${r.proCount} pro${r.proCount === 1 ? "" : "s"}</td>
+              <td class="mono">${escHtml(r.partnerRates)}</td>
+            </tr>`
+          )
+          .join("");
+      }
+    }
+
+    async function onPlayClick(forceRestart = false) {
+      showView("session");
+      const res = await fetch("/api/control/play", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(getCyclePayload({ runDataSync: true, launchBrowser: true, forceRestart: Boolean(forceRestart) })),
+      });
+      const data = await res.json();
+      if (data.state) applyControllerState(data.state);
+    }
+
+    async function onBrowserOnlyClick() {
+      showView("session");
+      const res = await fetch("/api/control/play", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(getCyclePayload({ runDataSync: false, launchBrowser: true, runScope: "verify_ftp", forceRestart: true })),
+      });
+      const data = await res.json();
+      if (data.state) applyControllerState(data.state);
+    }
+
+    async function onSyncOnlyClick() {
+      const res = await fetch("/api/control/play", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(getCyclePayload({ runDataSync: true, launchBrowser: false, runScope: "consolidate_only", forceRestart: true })),
+      });
+      const data = await res.json();
+      if (data.state) applyControllerState(data.state);
+    }
+
+    async function onPauseClick() {
+      const res = await fetch("/api/control/pause", { method: "POST" });
+      const data = await res.json();
+      if (data.state) applyControllerState(data.state);
+    }
+
+    async function onStopClick() {
+      const res = await fetch("/api/control/stop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ closeBrowser: false }),
+      });
+      const data = await res.json();
+      if (data.state) applyControllerState(data.state);
+    }
+
+    async function onViewportClick(ev) {
+      if (ev.target && ev.target.closest && ev.target.closest("#actStageHud")) return;
+      const stage = document.getElementById("viewportStage");
+      if (stage && stage.focus) stage.focus({ preventScroll: true });
+      const img = document.getElementById("liveBrowserImg");
+      if (img.style.display === "none") return;
+      const rect = img.getBoundingClientRect();
+      const relX = (ev.clientX - rect.left) / rect.width;
+      const relY = (ev.clientY - rect.top) / rect.height;
+      const x = Math.max(0, Math.min(1280, relX * 1280));
+      const y = Math.max(0, Math.min(760, relY * 760));
+      await fetch("/api/browser/interact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "click", x, y }),
+      });
+    }
+
+    function onViewportKeyDown(ev) {
+      const img = document.getElementById("liveBrowserImg");
+      if (!img || img.style.display === "none") return;
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      ev.preventDefault();
+      const payload = ev.key.length === 1 ? { action: "type", text: ev.key } : { action: "press", key: ev.key };
+      fetch("/api/browser/interact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    }
+
+    let lastWheelAt = 0;
+    function onViewportWheel(ev) {
+      const img = document.getElementById("liveBrowserImg");
+      if (!img || img.style.display === "none") return;
+      const now = Date.now();
+      if (now - lastWheelAt < 180) return;
+      lastWheelAt = now;
+      fetch("/api/browser/interact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "scroll", x: Math.round(ev.deltaX || 0), y: Math.round(ev.deltaY || 240) }),
+      }).catch(() => {});
+    }
+
+    async function navigateEmbeddedBrowser() {
+      const url = document.getElementById("browserUrlInput").value;
+      await fetch("/api/browser/interact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "goto", url }),
+      });
+    }
+
+    async function switchEmbeddedTab(idx) {
+      await fetch("/api/browser/tab", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ index: idx }),
+      });
+    }
+
+    function renderBrowserTabs(pages) {
+      document.getElementById("browserTabs").innerHTML = pages
+        .map((p) => `<div class="b-tab ${p.active ? "active" : ""}" onclick="switchEmbeddedTab(${Number(p.index) || 0})" title="${escHtml(p.url)}">${escHtml(p.title || p.url)}</div>`)
+        .join("");
+    }
+
+    function applyControllerState(state) {
+      if (!state) return;
+      currentStatus = state.status || "IDLE";
+      const badge = document.getElementById("statusBadge");
+      const statusText = document.getElementById("statusText");
+      const s = (state.status || "IDLE").toLowerCase();
+      badge.className = `pill ${s}`;
+      const completedStamp =
+        state.status === "COMPLETED"
+          ? formatShortCompletionTime(state.completedAt || state.currentAct?.completedAt)
+          : "";
+      statusText.textContent =
+        state.status === "COMPLETED" && completedStamp
+          ? `READY FILE · ${completedStamp}`
+          : state.status || "IDLE";
+      document.getElementById("stepBanner").textContent = state.currentStep || "Ready";
+      document.getElementById("progressBar").style.width = `${state.progress || 0}%`;
+      document.getElementById("btnPlay").textContent = state.status === "PAUSED" ? "Resume" : "Run";
+
+      renderActStageHud(state.currentAct || null);
+      renderResultFiles(state);
+      if (state.lastLaborResult) {
+        renderLedgerPreview(state.lastLaborResult);
+      }
+
+      if (state.pages && state.pages.length > 0) {
+        renderBrowserTabs(state.pages);
+      }
+      if (state.currentUrl) {
+        document.getElementById("browserUrlInput").value = state.currentUrl;
+      }
+
+      const img = document.getElementById("liveBrowserImg");
+      const ph = document.getElementById("viewportPlaceholder");
+      if (state.lastFrameAt || state.currentUrl) {
+        if (img) {
+          if (state.lastFrameAt && img.dataset.lastFrameAt !== state.lastFrameAt) {
+            img.dataset.lastFrameAt = state.lastFrameAt;
+            img.src = `/api/browser/frame.jpg?t=${encodeURIComponent(state.lastFrameAt)}`;
+          } else if (!img.getAttribute("src")) {
+            img.src = `/api/browser/frame.jpg?t=${Date.now()}`;
+          }
+          img.style.display = "block";
+        }
+        if (ph) ph.style.display = "none";
+      }
+    }
+
+    async function loadSheetViewer(workbook = "labor", tab = "", { prefetch = false } = {}) {
+      document.getElementById("viewerWorkbook").value = workbook;
+      const tbody = document.getElementById("sheetTbody");
+      tbody.innerHTML = `<tr><td colspan="8" style="padding:28px;color:var(--ink-soft);">Loading workbook tab…</td></tr>`;
+      const res = await fetch(`/api/sheets/view?workbook=${encodeURIComponent(workbook)}&tab=${encodeURIComponent(tab)}${prefetch ? "&prefetch=1" : ""}`);
+      const data = await res.json();
+      if (data.error) {
+        tbody.innerHTML = `<tr><td style="padding:20px;color:var(--bad);">${escHtml(data.error)}</td></tr>`;
+        return;
+      }
+      currentViewerTab = data.selectedTab;
+      document.getElementById("openCurrentTabLink").href = data.selectedTabUrl;
+      document.getElementById("sheetTabsBar").innerHTML = (data.tabs || [])
+        .map((t) => `<button class="sheet-tab-btn ${t.title === data.selectedTab ? "active" : ""}" data-workbook="${escHtml(workbook)}" data-tab="${escHtml(t.title)}" onclick="loadSheetViewer(this.dataset.workbook, this.dataset.tab)">${escHtml(t.title)}</button>`)
+        .join("");
+      loadedSheetHeaders = data.headers || [];
+      loadedSheetRows = data.rows || [];
+      renderSheetTable(loadedSheetRows);
+    }
+
+    function renderSheetTable(rows) {
+      document.getElementById("sheetRowCounter").textContent = `${rows.length} rows`;
+      document.getElementById("sheetThead").innerHTML = `<tr><th class="row-num">#</th>${loadedSheetHeaders.map((h) => `<th>${escHtml(h)}</th>`).join("")}</tr>`;
+      document.getElementById("sheetTbody").innerHTML = rows
+        .map(
+          (r, idx) =>
+            `<tr><td class="row-num">${idx + 2}</td>${loadedSheetHeaders.map((_, cIdx) => `<td title="${escHtml(r[cIdx])}">${escHtml(r[cIdx])}</td>`).join("")}</tr>`
+        )
+        .join("");
+    }
+
+    function filterSheetRows(q) {
+      const query = String(q || "").trim().toLowerCase();
+      if (!query) {
+        renderSheetTable(loadedSheetRows);
+        return;
+      }
+      renderSheetTable(loadedSheetRows.filter((r) => r.some((cell) => String(cell ?? "").toLowerCase().includes(query))));
+    }
+
+    async function refreshAdminLogs() {
+      try {
+        const res = await fetch("/api/logs");
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.events)) {
+            eventList = data.events;
+            renderEventLogs();
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    function renderEventLogs() {
+      const container = document.getElementById("logStream");
+      if (!container) return;
+      const q = (document.getElementById("logSearchFilter")?.value || "").trim().toLowerCase();
+      const filtered = eventList.filter((e) => {
+        if (!q) return true;
+        const hay = `${e.id || ""} ${e.phase || ""} ${e.step || ""} ${e.actor || ""} ${e.message || ""}`.toLowerCase();
+        return hay.includes(q);
+      });
+      document.getElementById("logCountBadge").textContent = `${filtered.length} events`;
+      container.innerHTML = filtered
+        .slice()
+        .reverse()
+        .map(
+          (e) => `<div class="log-item ${escHtml(e.level)}">
+            <div class="log-meta">
+              <span><strong>${escHtml(e.id)}</strong> · ${escHtml(e.phase)}${e.step ? ` / ${escHtml(e.step)}` : ""} · ${escHtml(e.actor || "system@instawork.com")}</span>
+              <span>${new Date(e.timestamp).toLocaleString()}</span>
+            </div>
+            <div class="log-msg">${escHtml(e.message)}${e.sheetUrl ? ` <a href="${escHtml(e.sheetUrl)}" target="_blank" rel="noopener">Open link ↗</a>` : ""}</div>
+          </div>`
+        )
+        .join("");
+    }
+
+    async function buildSheetFromLogs() {
+      const btn = document.getElementById("buildLogTabBtn");
+      const targetWorkbook = document.getElementById("logSheetTarget").value;
+      const customTabName = document.getElementById("customLogTabName").value.trim();
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Building…";
+      }
+      try {
+        const res = await fetch("/api/logs/build-sheet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ targetWorkbook, customTabName }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showView("sheets");
+          await loadSheetViewer("labor", data.tabTitle);
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Build log tab in Sheets";
+        }
+      }
+    }
+
+    async function clearEventLogs() {
+      await fetch("/api/logs/clear", { method: "POST" });
+      eventList = [];
+      renderEventLogs();
+    }
+
+    let activeEventSource = null;
+
+    function connectSse() {
+      if (activeEventSource) activeEventSource.close();
+      const es = new EventSource("/api/stream");
+      activeEventSource = es;
+      es.onmessage = (msg) => {
+        try {
+          const payload = JSON.parse(msg.data);
+          if (payload.type === "init") {
+            applyControllerState(payload.state);
+            eventList = payload.events || [];
+            renderEventLogs();
+          } else if (payload.type === "event") {
+            eventList.push(payload.event);
+            renderEventLogs();
+          } else if (payload.type === "status") {
+            applyControllerState(payload.state);
+          } else if (payload.type === "frame") {
+            const img = document.getElementById("liveBrowserImg");
+            const ph = document.getElementById("viewportPlaceholder");
+            img.src = `/api/browser/frame.jpg?t=${payload.ts}`;
+            img.style.display = "block";
+            ph.style.display = "none";
+            if (payload.url) document.getElementById("browserUrlInput").value = payload.url;
+            if (payload.pages) renderBrowserTabs(payload.pages);
+            document.getElementById("frameTimestamp").textContent = new Date(payload.ts).toLocaleTimeString();
+          }
+        } catch {
+          // ignore
+        }
+      };
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const todayIso = getLocalTodayIso();
+      selectAnchorDate(todayIso);
+      const initialView = PATH_TO_VIEW[window.location.pathname] || "cycle";
+      showView(initialView, { pushHistory: window.location.pathname === "/" });
+      connectSse();
+      loadSheetViewer("labor", "", { prefetch: true });
+    });
+  </script>
+  <script type="module" src="/studio/cycle-picker.js"></script>
+</body>
+</html>
