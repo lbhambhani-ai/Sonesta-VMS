@@ -21,6 +21,7 @@ import {
 import { uploadSonestaOutputsToDrive } from "./clients/drive.mjs";
 import {
   clearFilesComCaches,
+  fetchWorkRecordsFolderListing,
   launchFilesComBrowser,
   safeGoto,
 } from "./clients/files-com.mjs";
@@ -927,14 +928,15 @@ export async function startPlayableAutomation({
         }
 
         let loggedIn = false;
+        let folderListing = null;
         if (session && activeBrowserSession?.activePage) {
           const pg = activeBrowserSession.activePage;
           startFrameStreaming();
-          loggedIn = await session.ensureAuthenticated("/newSession", {
+          loggedIn = await session.ensureAuthenticated("/files/CustomerData/SON/WorkRecords", {
             username: effUsername,
             password: effPassword,
             forceFreshLogin: true,
-            openFolderAfterLogin: false,
+            openFolderAfterLogin: true,
             onFrame: captureActivePageFrame,
             onStep: async (stepMsg) => {
               controllerState.currentStep = `Act III · ${stepMsg}`;
@@ -943,15 +945,23 @@ export async function startPlayableAutomation({
           });
           await captureActivePageFrame();
 
+          folderListing = await fetchWorkRecordsFolderListing({
+            username: effUsername,
+            password: effPassword,
+          }).catch(() => null);
+
+          const wrCount = folderListing?.workRecordsItems?.length ?? 0;
+          const holdCount = folderListing?.holdItems?.length ?? 0;
+
           await runCheckpoint(
-            `Act III · Authenticated to ciasoft.files.com as ${effUsername} (Login Only — No Folder Upload)...`,
+            `Act III · Authenticated & verified /CustomerData/SON/WorkRecords (${wrCount} item(s), ${holdCount} in HOLD · Zero Upload)...`,
             84,
             {
               index: 3,
               total: 4,
-              tag: "ACT III · CIASOFT.FILES.COM LOGIN COMPLETE",
-              title: `Logged into ciasoft.files.com as ${effUsername}`,
-              subtitle: "Basic Username & Password login succeeded · Stopped after login (no file placed in folder)",
+              tag: "ACT III · CIASOFT.FILES.COM READY (NO UPLOAD)",
+              title: `Logged into ciasoft.files.com as ${effUsername} · WorkRecords Open`,
+              subtitle: `Opened /CustomerData/SON/WorkRecords (${wrCount} item(s), ${holdCount} in HOLD) · Stopped before upload`,
               state: "running",
             }
           );
@@ -962,11 +972,19 @@ export async function startPlayableAutomation({
         runLog({
           level: loggedIn ? "SUCCESS" : "WARN",
           phase: "CHROMIUM",
-          step: loggedIn ? "FILES_COM_LOGIN_SUCCESS" : "FILES_COM_LOGIN_NOTICE",
+          step: loggedIn ? "FILES_COM_READY_NO_UPLOAD" : "FILES_COM_LOGIN_NOTICE",
           cycle: cycleLabel,
+          details: folderListing
+            ? {
+                targetFolder: folderListing.targetFolder,
+                workRecordsItemCount: folderListing.workRecordsItems?.length ?? 0,
+                holdItemCount: folderListing.holdItems?.length ?? 0,
+                workRecordsItems: (folderListing.workRecordsItems || []).map((i) => i.name),
+              }
+            : null,
           message: loggedIn
-            ? `Completed basic Username & Password login to ${FILES_COM_BASE} as "${effUsername}". Per instructions, stopped after login without putting any file inside the folder.`
-            : `Attempted basic login to ${FILES_COM_BASE} as "${effUsername}" (${controllerState.browserError || "check live frame"}). No file was placed in any folder.`,
+            ? `Auto-logged into ${FILES_COM_BASE} as "${effUsername}", opened /CustomerData/SON/WorkRecords (${folderListing?.workRecordsItems?.length ?? 0} item(s), ${folderListing?.holdItems?.length ?? 0} in HOLD), and stopped strictly before uploading any file.`
+            : `Attempted auto-login to ${FILES_COM_BASE} as "${effUsername}" (${controllerState.browserError || "check live frame"}). No file was uploaded.`,
         });
       }
 

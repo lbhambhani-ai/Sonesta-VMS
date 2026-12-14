@@ -500,7 +500,7 @@
 
     .scope-cards {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: 1fr;
       gap: 10px;
     }
 
@@ -1317,40 +1317,22 @@
             <div class="run-scope-deck">
               <input type="hidden" id="selectedRunScope" value="all" />
               <div class="scope-kicker">
-                <span>Select Sonesta Workflow Mode</span>
-                <span id="scopeSelectionHint">Full Pipeline (14-Day CSV + Sheets + Auto ciasoft.files.com Login · No Upload)</span>
+                <span>Sonesta Workflow Mode</span>
+                <span id="scopeSelectionHint">Full End-to-End Pipeline (Mode 14d → CSV/XLSX → Sheets &amp; Drive → Auto ciasoft.files.com Login &amp; Folder Check · Zero Upload)</span>
               </div>
 
               <div class="scope-cards">
                 <button type="button" class="scope-card active" data-scope="all" onclick="selectRunScope('all', this)">
                   <div class="scope-badge">01 · Full Ready Stage</div>
                   <div class="scope-title">Consolidate + Auto sFTP Login</div>
-                  <div class="scope-desc">Build 14-day CSVs, sync Google Sheets &amp; Drive, and auto-login to ciasoft.files.com from Secrets (no file uploaded)</div>
-                </button>
-
-                <button type="button" class="scope-card" data-scope="consolidate_only" onclick="selectRunScope('consolidate_only', this)">
-                  <div class="scope-badge">02 · Data &amp; CSV Only</div>
-                  <div class="scope-title">Ready CSV &amp; Sheets Only</div>
-                  <div class="scope-desc">Consolidate by HotelCode + PositionCode + WorkDate &amp; generate CSV/XLSX without launching browser</div>
-                </button>
-
-                <button type="button" class="scope-card" data-scope="verify_ftp" onclick="selectRunScope('verify_ftp', this)">
-                  <div class="scope-badge">03 · Auto sFTP Login</div>
-                  <div class="scope-title">Auto-Login ciasoft.files.com</div>
-                  <div class="scope-desc">Launch live Chromium session and automatically sign into ciasoft.files.com using Secrets (no folder upload)</div>
-                </button>
-
-                <button type="button" class="scope-card" data-scope="include_supplementary" onclick="selectRunScope('include_supplementary', this)">
-                  <div class="scope-badge">04 · Extended Codes</div>
-                  <div class="scope-title">Include Extract Codes</div>
-                  <div class="scope-desc">Also map supplementary WorkRecords Extract positions (e.g. Banquet Bartender 117810)</div>
+                  <div class="scope-desc">Extract 14-day Mode shifts, build consolidated CSV &amp; XLSX, sync Google Sheets &amp; Shared Drive, auto-login to ciasoft.files.com from Secrets, and open /CustomerData/SON/WorkRecords to verify readiness — everything done except uploading</div>
                 </button>
               </div>
 
               <div class="cycle-cta-bar">
                 <div class="cta-summary">
-                  <strong id="cycleCtaSummaryTitle">Ready to generate 14-day WorkRecords CSV &amp; open Files.com Session</strong>
-                  <span id="cycleCtaSummarySub">Stops at Ready-File stage · Generates SON_Labor-Instawork &amp; SON_Labor-WorkRecords CSVs locally &amp; in Drive without uploading to sFTP</span>
+                  <strong id="cycleCtaSummaryTitle">Ready to run full end-to-end Sonesta workflow (zero sFTP upload)</strong>
+                  <span id="cycleCtaSummarySub">Completes Mode extraction, 14-day consolidation, CSV/XLSX staging, Google Sheets &amp; Drive sync, and ciasoft.files.com auto-login into /CustomerData/SON/WorkRecords — stops before uploading</span>
                   <div class="act-hud-files" id="cycleHudFiles" style="margin-top:6px;"></div>
                 </div>
                 <div class="cta-actions-row">
@@ -1367,7 +1349,6 @@
                     <span>Force fresh Mode run</span>
                     <span class="fresh-run-badge" id="forceFreshBadge">Auto 2h</span>
                   </button>
-                  <button type="button" class="ghost" onclick="onSyncOnlyClick()">Build Ready CSVs Only</button>
                   <button type="button" class="cta-launch-btn" id="cycleRunCtaBtn" onclick="onPlayClick(true)">
                     <span>Run to Ready File Stage</span>
                     <span aria-hidden="true">→</span>
@@ -1739,19 +1720,14 @@
     }
 
     function selectRunScope(scope, btnEl) {
-      document.getElementById("selectedRunScope").value = scope;
+      document.getElementById("selectedRunScope").value = "all";
       document.querySelectorAll(".scope-card").forEach((c) => {
-        c.classList.toggle("active", c.dataset.scope === scope);
+        c.classList.add("active");
       });
       if (btnEl) btnEl.classList.add("active");
-      const labels = {
-        all: "Full Pipeline (14-Day CSV + Sheets + Files.com Session · No Upload)",
-        consolidate_only: "Ready CSV & Sheets Consolidation Only",
-        verify_ftp: "Inspect ciasoft.files.com WorkRecords Portal (Read-Only)",
-        include_supplementary: "Full Pipeline + Supplementary WorkRecords Extract Positions",
-      };
-      document.getElementById("scopeSelectionHint").textContent = labels[scope] || labels.all;
-      document.getElementById("cycleCtaSummaryTitle").textContent = `Ready to run: ${labels[scope] || labels.all}`;
+      const label = "Full End-to-End Pipeline (Mode 14d → CSV/XLSX → Sheets & Drive → Auto ciasoft.files.com Login & Folder Check · Zero Upload)";
+      document.getElementById("scopeSelectionHint").textContent = label;
+      document.getElementById("cycleCtaSummaryTitle").textContent = "Ready to run full end-to-end Sonesta workflow (zero sFTP upload)";
     }
 
     function toggleForceFreshRun() {
