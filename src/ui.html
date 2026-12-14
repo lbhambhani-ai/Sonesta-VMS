@@ -1249,8 +1249,11 @@
         <a class="rail-link" href="/guide" target="_blank" rel="noopener"><span>Confluence SOP guide</span></a>
         <div id="railAuthSlot" class="rail-auth-card">
           <div style="font-size:12px;">
-            <strong>lbhambhani@instawork.com</strong>
-            <span class="mono" style="display:block;font-size:10.5px;color:var(--ink-soft);">Admin · Ready-File Stage</span>
+            <strong id="railAuthEmail">Not signed in</strong>
+            <span id="railAuthRole" class="mono" style="display:block;font-size:10.5px;color:var(--ink-soft);">Google Workspace SSO</span>
+          </div>
+          <div id="railAuthActions" style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a class="auth-login-cta" style="width:100%;justify-content:center;" href="/login?switch=1">Log in with Google</a>
           </div>
         </div>
       </div>
@@ -2167,11 +2170,71 @@
       };
     }
 
+    async function loadCurrentAuthUser() {
+      try {
+        const res = await fetch("/api/auth/me", { credentials: "same-origin" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const user = data.user || null;
+        const hasSession = Boolean(data.hasSessionCookie && user?.email);
+        isCurrentUserAdmin = Boolean(data.isAdmin);
+        currentUserEmail = user?.email || "";
+
+        const navLogs = document.getElementById("navLogsItem");
+        if (navLogs) navLogs.style.display = isCurrentUserAdmin ? "flex" : "none";
+
+        const railEmail = document.getElementById("railAuthEmail");
+        const railRole = document.getElementById("railAuthRole");
+        const railActions = document.getElementById("railAuthActions");
+        const topBadge = document.getElementById("authUserBadge");
+
+        if (hasSession) {
+          const initials = (user.name || user.email)
+            .split(/[\s.@]+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((p) => p[0].toUpperCase())
+            .join("");
+          if (railEmail) railEmail.textContent = user.email;
+          if (railRole) railRole.textContent = `${isCurrentUserAdmin ? "Admin" : "Operator"} · Google SSO`;
+          if (railActions) {
+            railActions.innerHTML = `
+              <a class="auth-logout-cta" style="flex:1;justify-content:center;" href="/login?switch=1">Switch</a>
+              <a class="auth-logout-cta" style="flex:1;justify-content:center;" href="/logout">Sign out</a>
+            `;
+          }
+          if (topBadge) {
+            topBadge.innerHTML = `
+              <span class="auth-user-pill">
+                <span class="auth-avatar">${escHtml(initials || "IW")}</span>
+                <span>${escHtml(user.email)}</span>
+                <a class="auth-logout-cta" href="/logout">Sign out</a>
+              </span>
+            `;
+          }
+        } else {
+          if (railEmail) railEmail.textContent = user?.email || "Not signed in";
+          if (railRole) railRole.textContent = user?.email ? "Local preview · Ready-File Stage" : "Google Workspace SSO";
+          if (railActions) {
+            railActions.innerHTML = `
+              <a class="auth-login-cta" style="width:100%;justify-content:center;" href="/login?switch=1">Log in with Google</a>
+            `;
+          }
+          if (topBadge) {
+            topBadge.innerHTML = `<a class="auth-login-cta" href="/login?switch=1">Log in</a>`;
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       const todayIso = getLocalTodayIso();
       selectAnchorDate(todayIso);
       const initialView = PATH_TO_VIEW[window.location.pathname] || "cycle";
       showView(initialView, { pushHistory: window.location.pathname === "/" });
+      loadCurrentAuthUser();
       connectSse();
       loadSheetViewer("labor", "", { prefetch: true });
     });

@@ -281,14 +281,15 @@ export function startDashboardServer(port = Number(process.env.PORT || 5080)) {
         return;
       }
 
-      let currentUser = getSessionUser(req);
+      const sessionUser = getSessionUser(req);
+      let currentUser = sessionUser;
       if (!currentUser && !isAuthEnforced()) {
         currentUser = {
           email: "lbhambhani@instawork.com",
           name: "Lakshya Bhambhani",
           picture: "",
           hd: CONFIG.allowedEmailDomain,
-          auth_method: "google",
+          auth_method: "local_dev",
           isAdmin: true,
         };
       }
@@ -310,6 +311,8 @@ export function startDashboardServer(port = Number(process.env.PORT || 5080)) {
       if (req.method === "GET" && pathname === "/api/auth/me") {
         sendJson(res, 200, {
           authenticated: Boolean(currentUser),
+          hasSessionCookie: Boolean(sessionUser),
+          authEnforced: isAuthEnforced(),
           isAdmin: isCurrentUserAdmin,
           adminEmails: isCurrentUserAdmin ? CONFIG.adminEmails : [],
           user: currentUser || null,
