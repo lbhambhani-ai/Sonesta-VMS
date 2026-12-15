@@ -229,8 +229,8 @@ async function tryFetchLiveModeMainChart({ startDate, endDate, refresh = false }
 
 /**
  * Fetch Sonesta VMS shift rows for the requested rolling window [startDate .. endDate].
- * Primary live source: Finch Redshift SQL tool (`sonesta-labor-query` via `sonesta-labor-runner`).
- * Secondary fallback: Mode API (if valid credentials exist), then local cached seed snapshot.
+ * Source of truth: live Redshift (`instawork-dw`) via Finch SQL Tool (`sonesta-labor-query` / `sonesta-labor-runner`).
+ * Secondary live fallback: Mode API (only if valid credentials exist). Never falls back to stale seed snapshots.
  */
 export async function fetchSonestaShiftRows({ startDate, endDate, refresh = false } = {}) {
   const memKey = `${startDate}|${endDate}`;
@@ -241,12 +241,12 @@ export async function fetchSonestaShiftRows({ startDate, endDate, refresh = fals
     }
   }
 
-  let source = "redshift-mode-snapshot";
-  let runToken = "seed-cache";
+  let source = "";
+  let runToken = "";
   let allRows = [];
   let liveError = "";
 
-  // 1. Primary: Live Redshift via Finch Runner Agent
+  // 1. Primary source of truth: Live Redshift via Finch Runner Agent
   if (CONFIG.finchApiKey) {
     try {
       const finchRes = await fetchFinchSonestaShiftRows({ startDate, endDate, refresh });
@@ -254,48 +254,34 @@ export async function fetchSonestaShiftRows({ startDate, endDate, refresh = fals
         source = finchRes.source;
         runToken = finchRes.runToken;
         allRows = finchRes.rows;
-        if (allRows.length > 0) {
-          try {
-            writeFileSync(SEED_FILE, JSON.stringify(allRows, null, 2), "utf8");
-          } catch {
-            // ignore
-          }
-        }
       }
     } catch (err) {
-      liveError = `Finch live query failed: ${err?.message || err}`;
+      liveError = `Finch Redshift live query failed: ${err?.message || err}`;
     }
   } else {
     liveError = "FINCH_AGENT_API_KEY is not configured";
   }
 
-  // 2. Secondary fallback: Live Mode API (if configured and Finch did not return rows)
-  if (allRows.length === 0 && source !== "finch-redshift-live") {
+  // 2. Secondary live fallback: Mode API (only if Finch failed and Mode token is valid)
+  if (source !== "finch-redshift-live") {
     const liveMode = await tryFetchLiveModeMainChart({ startDate, endDate, refresh });
     if (liveMode && liveMode.rows.length > 0) {
       source = liveMode.source;
       runToken = liveMode.runToken;
       allRows = liveMode.rows;
       liveError = "";
-      try {
-        writeFileSync(SEED_FILE, JSON.stringify(allRows, null, 2), "utf8");
-      } catch {
-        // ignore
-      }
-    }
-  }
-
-  // 3. Tertiary fallback: Local seed file (only if live sources failed)
-  if (allRows.length === 0 && source !== "finch-redshift-live") {
-    const seeded = loadSeededRedshiftRows();
-    if (seeded.length > 0) {
-      allRows = seeded;
-      source = "redshift-seed-fallback";
     }
   }
 
   const cleanStart = toDateKey(startDate);
   const cleanEnd = toDateKey(endDate);
+
+  // Strict live-data guard: never return stale seed rows or silently write blank files on live failure
+  if (!source) {
+    throw new Error(
+      `Live Redshift fetch failed for ${cleanStart}..${cleanEnd} (${liveError || "no live source returned data"}). Aborting to prevent writing blank files to Google Drive.`
+    );
+  }
 
   const windowRows = allRows.filter((r) => {
     const dKey = toDateKey(r.work_date || r.date_of_shift_start || r.work_date_mdy || r.workdate);
@@ -304,13 +290,6 @@ export async function fetchSonestaShiftRows({ startDate, endDate, refresh = fals
     if (cleanEnd && dKey > cleanEnd) return false;
     return true;
   });
-
-  // Never silently return an empty window when the live query errored (prevents writing blank CSVs/workbooks to Drive)
-  if (windowRows.length === 0 && liveError) {
-    throw new Error(
-      `Unable to load live Sonesta shift rows for ${cleanStart}..${cleanEnd} (${liveError}). Aborting to prevent writing blank files to Google Drive.`
-    );
-  }
 
   const payload = {
     source,
