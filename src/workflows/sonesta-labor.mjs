@@ -228,15 +228,15 @@ export async function runSonestaLaborWorkflow({
     }
 
     const grp = consolidatedGroups.get(groupKey);
+    // Per Confluence SOP Step 5: sum regular hours, overtime hours, and per-shift billing
+    // (total_paid when no OT exists; Regular Hours * Partner Rate + OT Hours * Partner Rate * 1.5 when OT > 0)
     grp.rawHours = (grp.rawHours || 0) + shiftRecord.rawRegHours;
     grp.rawOtHours = (grp.rawOtHours || 0) + shiftRecord.rawOtHours;
-    grp.rawRegBill = (grp.rawRegBill || 0) + shiftRecord.rawRegBill;
-    grp.rawOtBill = (grp.rawOtBill || 0) + shiftRecord.rawOtBill;
     grp.hours = round2(grp.rawHours);
     grp.otHours = round2(grp.rawOtHours);
-    grp.regHrsBill = round2(grp.rawRegBill);
-    grp.otHrsBill = round2(grp.rawOtBill);
-    grp.totalHrsBill = round2(grp.rawRegBill + grp.rawOtBill);
+    grp.regHrsBill = round2(grp.regHrsBill + shiftRecord.regBill);
+    grp.otHrsBill = round2(grp.otHrsBill + shiftRecord.otBill);
+    grp.totalHrsBill = round2(grp.regHrsBill + grp.otHrsBill);
     grp.shiftCount += 1;
     if (shiftRecord.instaworkPosition) grp.instaworkPositions.add(shiftRecord.instaworkPosition);
     if (shiftRecord.beelinePosition) grp.beelinePositions.add(shiftRecord.beelinePosition);
@@ -246,11 +246,11 @@ export async function runSonestaLaborWorkflow({
     if (shiftRecord.location) grp.locations.add(shiftRecord.location);
   }
 
-  // Sort consolidated rows chronologically by WorkDate, then HotelCode, then PositionCode
+  // Sort consolidated rows by HotelCode, then PositionCode, then WorkDate (matching WorkRecords upload template)
   const consolidatedList = Array.from(consolidatedGroups.values()).sort((a, b) => {
-    if (a.workDateIso !== b.workDateIso) return a.workDateIso.localeCompare(b.workDateIso);
     if (a.hotelCode !== b.hotelCode) return a.hotelCode.localeCompare(b.hotelCode);
-    return a.positionCode.localeCompare(b.positionCode);
+    if (a.positionCode !== b.positionCode) return a.positionCode.localeCompare(b.positionCode);
+    return a.workDateIso.localeCompare(b.workDateIso);
   });
 
   // Exact 11-column WorkRecords CSV matrix (HotelDes & PositionDes intentionally blank)

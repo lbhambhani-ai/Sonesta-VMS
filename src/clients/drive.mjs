@@ -39,6 +39,37 @@ export function buildXlsxBuffer(sheets) {
   return XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
 }
 
+async function findExistingDriveFilesByName(token, { name, folderId }) {
+  const escapedName = String(name).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const q = `'${folderId}' in parents and name = '${escapedName}' and trashed = false`;
+  const url =
+    `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}` +
+    `&supportsAllDrives=true&includeItemsFromAllDrives=true` +
+    `&fields=files(id,name,modifiedTime,webViewLink)&orderBy=modifiedTime desc&pageSize=20`;
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) return [];
+  const data = await res.json().catch(() => ({}));
+  return Array.isArray(data.files) ? data.files : [];
+}
+
+async function trashDriveFile(token, fileId) {
+  await fetch(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ trashed: true }),
+      signal: AbortSignal.timeout(15000),
+    }
+  ).catch(() => {});
+}
+
 export async function uploadBufferToDrive({
   name,
   buffer,
@@ -46,6 +77,31 @@ export async function uploadBufferToDrive({
   mimeType = XLSX_MIME,
 }) {
   const token = await getGoogleAccessToken({ subject: CONFIG.driveImpersonateUser });
+  const existing = await findExistingDriveFilesByName(token, { name, folderId });
+
+  // If a file with the same name already exists in this folder, update it in place and trash duplicates
+  if (existing.length > 0) {
+    const primary = existing[0];
+    const patchRes = await fetch(
+      `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(primary.id)}?uploadType=media&supportsAllDrives=true&fields=id,name,webViewLink`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": mimeType,
+        },
+        body: buffer,
+        signal: AbortSignal.timeout(45000),
+      }
+    );
+    if (patchRes.ok) {
+      for (const dup of existing.slice(1)) {
+        await trashDriveFile(token, dup.id);
+      }
+      return patchRes.json();
+    }
+  }
+
   const boundary = `sonesta-labor-${Date.now().toString(36)}`;
   const metadata = JSON.stringify({ name, parents: [folderId], mimeType });
   const body = Buffer.concat([
@@ -78,6 +134,20 @@ export async function uploadBufferToDrive({
 export async function uploadSonestaOutputsToDrive({ laborRes }) {
   if (!CONFIG.driveUploadEnabled || !laborRes) {
     return { uploaded: [], failed: [], attempted: 0 };
+  }
+
+  // Guardrail: never upload blank 0-row CSVs or blank workbooks to Google Drive
+  const consolidatedCount = Number(laborRes?.summaryCounts?.consolidatedRowCount ?? 0);
+  if (consolidatedCount <= 0) {
+    return {
+      folderId: CONFIG.driveFolderId,
+      folderUrl: `https://drive.google.com/drive/folders/${CONFIG.driveFolderId}`,
+      csvFolderUrl: `https://drive.google.com/drive/folders/${CONFIG.driveCsvFolderId}`,
+      workbookFolderUrl: `https://drive.google.com/drive/folders/${CONFIG.driveWorkbookFolderId}`,
+      attempted: 0,
+      uploaded: [],
+      failed: [{ kind: "guardrail", name: laborRes.workbookFileName || "workbook", error: "Skipped Drive upload because consolidatedRowCount is 0 (prevents blank files in Drive)." }],
+    };
   }
 
   const jobs = [];

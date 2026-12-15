@@ -17,6 +17,8 @@ output/
 
 # Local tooling / OS metadata
 .playbook/
+.runtime/
+.finch-runtime/
 graphify-out/
 .DS_Store
 Thumbs.db

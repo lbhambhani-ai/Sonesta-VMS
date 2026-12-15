@@ -1017,6 +1017,15 @@ export async function startPlayableAutomation({
             message: `Synced Google Sheets workbooks "SON_Labor-Instawork" (tab ${compactStamp}, Active Properties, IW_BL_WR, Audit_Consolidated, Raw_Mode_Shifts, To_Be_Checked) & "Sonesta Breakdown".`,
             sheetUrl: `https://docs.google.com/spreadsheets/d/${CONFIG.laborSheetId}/edit`,
           });
+        } else if (sheetSyncRes?.laborError || sheetSyncRes?.error) {
+          runLog({
+            level: "ERROR",
+            phase: "GOOGLE_SHEETS",
+            step: "SHEETS_SYNC_FAILED",
+            cycle: cycleLabel,
+            message: `Google Sheets sync failed (check Editor access for ${CONFIG.serviceAccountEmail}): ${sheetSyncRes.laborError || sheetSyncRes.error}`,
+            sheetUrl: `https://docs.google.com/spreadsheets/d/${CONFIG.laborSheetId}/edit`,
+          });
         }
 
         if (driveRes?.uploaded?.length) {
@@ -1026,6 +1035,16 @@ export async function startPlayableAutomation({
             step: "DRIVE_ARTIFACTS_SAVED",
             cycle: cycleLabel,
             message: `Staged ${driveRes.uploaded.length} ready artifact(s) to Google Shared Drive "Sonesta_Daily_Labor": ${driveRes.uploaded.map((u) => u.name).join(", ")}.`,
+            sheetUrl: driveRes.folderUrl,
+          });
+        }
+        if (driveRes?.failed?.length) {
+          runLog({
+            level: "ERROR",
+            phase: "GOOGLE_DRIVE",
+            step: "DRIVE_UPLOAD_FAILED",
+            cycle: cycleLabel,
+            message: `Google Drive upload failed for ${driveRes.failed.length} file(s) (check Editor/Content Manager access for ${CONFIG.serviceAccountEmail}): ${driveRes.failed.map((f) => `${f.name}: ${f.error}`).join(" | ").slice(0, 400)}`,
             sheetUrl: driveRes.folderUrl,
           });
         }

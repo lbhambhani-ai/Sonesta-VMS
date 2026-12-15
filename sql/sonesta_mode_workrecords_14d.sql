@@ -43,6 +43,7 @@ WITH shift_level AS (
             WHEN 'line cook'                    THEN '110450'
             WHEN 'security'                     THEN '100640'
             WHEN 'laundry attendant'            THEN '174955'
+            WHEN 'bartender'                    THEN '100480'
             ELSE ''
         END                                                                 AS "PositionCode",
         DATE(date_trunc('day', convert_timezone(COALESCE(p.timezone, 'America/Los_Angeles'), sg.starts_at))) AS work_date,
@@ -108,6 +109,7 @@ WITH shift_level AS (
             WHEN 'line cook'                    THEN '110450'
             WHEN 'security'                     THEN '100640'
             WHEN 'laundry attendant'            THEN '174955'
+            WHEN 'bartender'                    THEN '100480'
             ELSE ''
         END                                                                 AS "PositionCode",
         DATE(date_trunc('day', convert_timezone(COALESCE(p.timezone, 'America/Los_Angeles'), sg.starts_at))) AS work_date,

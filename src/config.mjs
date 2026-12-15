@@ -96,6 +96,10 @@ export const CONFIG = {
     ? process.env.GOOGLE_DRIVE_IMPERSONATE_USER.trim()
     : "",
   driveTimeZone: process.env.GOOGLE_DRIVE_TIMEZONE || "America/New_York",
+  finchBaseUrl: process.env.FINCH_BASE_URL || "https://finch.instawork.com",
+  finchAgentSlug: process.env.FINCH_SONESTA_AGENT_SLUG || "sonesta-labor-runner",
+  finchToolSlug: process.env.FINCH_SONESTA_TOOL_SLUG || "sonesta-labor-query",
+  finchApiKey: process.env.FINCH_AGENT_API_KEY || "",
   modeApiToken: process.env.MODE_API_TOKEN || "",
   modeApiSecret: process.env.MODE_API_SECRET || "",
   laborSheetId:
@@ -224,6 +228,12 @@ export const IW_BL_WR_TABLE = [
     positionCode: "174955",
     workRecordsJobName: "Laundry Attendant (Laundry Other)",
   },
+  {
+    beelinePosition: "Full-Bartender",
+    instaworkPosition: "Bartender",
+    positionCode: "100480",
+    workRecordsJobName: "Bartender (F&B-Beverage Service)",
+  },
 ];
 
 /**
@@ -231,7 +241,6 @@ export const IW_BL_WR_TABLE = [
  * Used to provide suggested codes for any unmapped positions surfaced in To_Be_Checked.
  */
 export const SUPPLEMENTARY_POSITION_SUGGESTIONS = {
-  bartender: { positionCode: "117810", beelinePosition: "Full-Banquet Bartender", workRecordsJobName: "Banquet Bartender (Banquet/Catering Service)" },
   barista: { positionCode: "105120", beelinePosition: "Full-F&B Service Attendant", workRecordsJobName: "Attendant F&B Service 105" },
   "general labor": { positionCode: "100630", beelinePosition: "Full-House Attendant", workRecordsJobName: "House Attendant (Rooms Housekeeping)" },
   custodial: { positionCode: "100640", beelinePosition: "Full-Public Area Attendant", workRecordsJobName: "Public Area Attendant (Rooms Housekeeping)" },

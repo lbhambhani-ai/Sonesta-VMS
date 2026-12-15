@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { CACHE_DIR, CONFIG, toDateKey } from "../config.mjs";
+import { clearFinchCaches, fetchFinchSonestaShiftRows } from "./finch.mjs";
 
 const SEED_FILE = resolve(CACHE_DIR, "sonesta_shifts_seed.json");
 const MODE_MEMORY_CACHE_TTL_MS = 30 * 1000;
@@ -9,6 +10,7 @@ const modeMemoryCache = new Map();
 
 export function clearModeCaches() {
   modeMemoryCache.clear();
+  clearFinchCaches();
 }
 
 function basicAuthHeader() {
@@ -227,7 +229,8 @@ async function tryFetchLiveModeMainChart({ startDate, endDate, refresh = false }
 
 /**
  * Fetch Sonesta VMS shift rows for the requested rolling window [startDate .. endDate].
- * Combines live Mode API (triggering a fresh run when refresh=true) with the verified Redshift `Main Chart` (64cc7da5ded2) dataset.
+ * Primary live source: Finch Redshift SQL tool (`sonesta-labor-query` via `sonesta-labor-runner`).
+ * Secondary fallback: Mode API (if valid credentials exist), then local cached seed snapshot.
  */
 export async function fetchSonestaShiftRows({ startDate, endDate, refresh = false } = {}) {
   const memKey = `${startDate}|${endDate}`;
@@ -239,18 +242,55 @@ export async function fetchSonestaShiftRows({ startDate, endDate, refresh = fals
   }
 
   let source = "redshift-mode-snapshot";
-  let runToken = "0ffc1722768d";
-  let allRows = loadSeededRedshiftRows();
+  let runToken = "seed-cache";
+  let allRows = [];
+  let liveError = "";
 
-  const liveMode = await tryFetchLiveModeMainChart({ startDate, endDate, refresh });
-  if (liveMode && liveMode.rows.length > 0) {
-    source = liveMode.source;
-    runToken = liveMode.runToken;
-    allRows = liveMode.rows;
+  // 1. Primary: Live Redshift via Finch Runner Agent
+  if (CONFIG.finchApiKey) {
     try {
-      writeFileSync(SEED_FILE, JSON.stringify(allRows, null, 2), "utf8");
-    } catch {
-      // ignore
+      const finchRes = await fetchFinchSonestaShiftRows({ startDate, endDate, refresh });
+      if (finchRes && Array.isArray(finchRes.rows)) {
+        source = finchRes.source;
+        runToken = finchRes.runToken;
+        allRows = finchRes.rows;
+        if (allRows.length > 0) {
+          try {
+            writeFileSync(SEED_FILE, JSON.stringify(allRows, null, 2), "utf8");
+          } catch {
+            // ignore
+          }
+        }
+      }
+    } catch (err) {
+      liveError = `Finch live query failed: ${err?.message || err}`;
+    }
+  } else {
+    liveError = "FINCH_AGENT_API_KEY is not configured";
+  }
+
+  // 2. Secondary fallback: Live Mode API (if configured and Finch did not return rows)
+  if (allRows.length === 0 && source !== "finch-redshift-live") {
+    const liveMode = await tryFetchLiveModeMainChart({ startDate, endDate, refresh });
+    if (liveMode && liveMode.rows.length > 0) {
+      source = liveMode.source;
+      runToken = liveMode.runToken;
+      allRows = liveMode.rows;
+      liveError = "";
+      try {
+        writeFileSync(SEED_FILE, JSON.stringify(allRows, null, 2), "utf8");
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  // 3. Tertiary fallback: Local seed file (only if live sources failed)
+  if (allRows.length === 0 && source !== "finch-redshift-live") {
+    const seeded = loadSeededRedshiftRows();
+    if (seeded.length > 0) {
+      allRows = seeded;
+      source = "redshift-seed-fallback";
     }
   }
 
@@ -258,12 +298,19 @@ export async function fetchSonestaShiftRows({ startDate, endDate, refresh = fals
   const cleanEnd = toDateKey(endDate);
 
   const windowRows = allRows.filter((r) => {
-    const dKey = toDateKey(r.date_of_shift_start || r.work_date_mdy || r.workdate);
+    const dKey = toDateKey(r.work_date || r.date_of_shift_start || r.work_date_mdy || r.workdate);
     if (!dKey) return false;
     if (cleanStart && dKey < cleanStart) return false;
     if (cleanEnd && dKey > cleanEnd) return false;
     return true;
   });
+
+  // Never silently return an empty window when the live query errored (prevents writing blank CSVs/workbooks to Drive)
+  if (windowRows.length === 0 && liveError) {
+    throw new Error(
+      `Unable to load live Sonesta shift rows for ${cleanStart}..${cleanEnd} (${liveError}). Aborting to prevent writing blank files to Google Drive.`
+    );
+  }
 
   const payload = {
     source,
@@ -271,6 +318,7 @@ export async function fetchSonestaShiftRows({ startDate, endDate, refresh = fals
     mainChartQueryToken: CONFIG.modeReports.billing.queries.mainChart,
     sonestaQueryToken: CONFIG.modeReports.billing.queries.vmsSonesta,
     runToken,
+    liveError,
     totalHistoricalRows: allRows.length,
     windowRowCount: windowRows.length,
     rows: windowRows,
