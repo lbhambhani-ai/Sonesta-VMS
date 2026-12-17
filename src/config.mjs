@@ -13,7 +13,11 @@ export const CACHE_DIR = resolve(OUTPUT_DIR, "cache");
 export const LOGS_DIR = resolve(OUTPUT_DIR, "logs");
 
 for (const dir of [OUTPUT_DIR, WORKRECORDS_OUT_DIR, WORKBOOKS_OUT_DIR, CACHE_DIR, LOGS_DIR]) {
-  mkdirSync(dir, { recursive: true });
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch {
+    // ignore read-only filesystem during boot
+  }
 }
 
 export const FILES_COM_BASE = "https://ciasoft.files.com";
@@ -22,7 +26,11 @@ export const SONESTA_STORAGE_FILE = `${homedir()}/.config/sonesta/playwright-sto
 export const GOOGLE_SA_FILE = `${homedir()}/.config/asana/asana-493604-iam-admin.json`;
 export const LOCAL_SA_FILE = resolve(CACHE_DIR, "service_account.json");
 
-mkdirSync(`${homedir()}/.config/sonesta`, { recursive: true });
+try {
+  mkdirSync(`${homedir()}/.config/sonesta`, { recursive: true });
+} catch {
+  // ignore if $HOME is read-only on deployment VM
+}
 
 export function loadEnvFile(path) {
   if (!existsSync(path)) return;
@@ -55,7 +63,11 @@ function resolveSessionSecret() {
     if (stored.length >= 32) return stored;
   }
   const generated = randomBytes(48).toString("base64url");
-  writeFileSync(secretFile, generated, { encoding: "utf8", mode: 0o600 });
+  try {
+    writeFileSync(secretFile, generated, { encoding: "utf8", mode: 0o600 });
+  } catch {
+    // ignore if OUTPUT_DIR is not writable
+  }
   return generated;
 }
 

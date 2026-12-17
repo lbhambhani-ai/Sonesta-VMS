@@ -39,7 +39,11 @@ import {
 
 export const POST_COMPLETION_RESET_MS = Number(process.env.POST_COMPLETION_RESET_MS || 2 * 60 * 60 * 1000);
 
-mkdirSync(LOGS_DIR, { recursive: true });
+try {
+  mkdirSync(LOGS_DIR, { recursive: true });
+} catch {
+  // ignore read-only filesystem during boot
+}
 const EVENTS_FILE = resolve(LOGS_DIR, "events_history.json");
 
 let eventCounter = 1;

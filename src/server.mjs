@@ -143,25 +143,42 @@ function applySecurityHeaders(req, res) {
   }
 }
 
-export function startDashboardServer(port = Number(process.env.PORT || 5080)) {
-  hydrateStateFromDatabase().catch(() => {});
-  startDaily730EstScheduler();
+let backgroundServicesStarted = false;
 
-  if (getEvents().length === 0) {
-    const win = resolveRolling14DayWindow(getRealTimeTodayKey());
-    logEvent({
-      level: "INFO",
-      phase: "SYSTEM",
-      step: "BOOT",
-      cycle: `${win.startDate}..${win.endDate}`,
-      message: `Sonesta WorkRecords Labor Studio initialized. Rolling 14-day window set to ${win.startDate} -> ${win.endDate} (${win.instaworkFileName} & ${win.workRecordsFileName}).`,
+function parseRequestUrl(req) {
+  const rawUrl = String(req.url || "/");
+  const rawHost = String(req.headers.host || "localhost").split(",")[0].trim() || "localhost";
+  try {
+    return new URL(rawUrl, `http://${rawHost}`);
+  } catch {
+    return new URL(rawUrl.startsWith("/") ? rawUrl : "/", "http://localhost");
+  }
+}
+
+export function startDashboardServer(port = Number(process.env.PORT || 5080)) {
+  if (!backgroundServicesStarted) {
+    backgroundServicesStarted = true;
+    hydrateStateFromDatabase().catch((err) => {
+      console.error("[server] DB hydration failed (continuing with local state):", err?.message || err);
     });
+    startDaily730EstScheduler();
+
+    if (getEvents().length === 0) {
+      const win = resolveRolling14DayWindow(getRealTimeTodayKey());
+      logEvent({
+        level: "INFO",
+        phase: "SYSTEM",
+        step: "BOOT",
+        cycle: `${win.startDate}..${win.endDate}`,
+        message: `Sonesta WorkRecords Labor Studio initialized. Rolling 14-day window set to ${win.startDate} -> ${win.endDate} (${win.instaworkFileName} & ${win.workRecordsFileName}).`,
+      });
+    }
   }
 
   const server = createServer(async (req, res) => {
     try {
       applySecurityHeaders(req, res);
-      const urlObj = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+      const urlObj = parseRequestUrl(req);
       const pathname = urlObj.pathname;
 
       if (pathname === "/health" || pathname === "/healthz") {
@@ -608,6 +625,12 @@ const isMain =
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
+  process.on("unhandledRejection", (reason) => {
+    console.error("[server] Unhandled promise rejection:", reason);
+  });
+  process.on("uncaughtException", (err) => {
+    console.error("[server] Uncaught exception:", err);
+  });
   const isReplit = Boolean(
     process.env.REPL_ID || process.env.REPL_SLUG || process.env.REPLIT_DOMAINS || process.env.REPLIT_DEPLOYMENT
   );
