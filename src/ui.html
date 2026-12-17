@@ -1284,7 +1284,17 @@
         <div class="cycle-layout">
           <div>
             <div id="cycle-picker"></div>
-            <p class="picker-note">Pick any report anchor date. The studio automatically computes the inclusive rolling 14-day window ending on your selected date per Confluence SOP.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+              <label style="display:flex;flex-direction:column;gap:4px;font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-soft);">
+                <span>Start date</span>
+                <input type="date" id="startDateInput" value="2026-11-28" onchange="onManualDateInputChange()" style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:7px 9px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);" />
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--ink-soft);">
+                <span>End date</span>
+                <input type="date" id="endDateInput" value="2026-12-11" onchange="onManualDateInputChange()" style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:7px 9px;border-radius:10px;border:1px solid var(--line-strong);background:var(--card);color:var(--ink);" />
+              </label>
+            </div>
+            <p class="picker-note">Pick any custom start &amp; end date from the calendar or inputs above, or choose a rolling 14-day preset per Confluence SOP.</p>
           </div>
 
           <div class="cycle-copy">
@@ -1301,16 +1311,16 @@
             <div class="week-days-strip" id="weekDaysStrip"></div>
             <div class="meta-row">
               <div class="meta-mini">
-                <div class="mm-lbl"><span>Window start</span><span>Day 1 of 14</span></div>
+                <div class="mm-lbl"><span>Window start</span><span id="metaStartDayLbl">Day 1 of 14</span></div>
                 <div class="mm-val" id="metaStartDisplay">11/28/2026</div>
               </div>
               <div class="meta-mini">
-                <div class="mm-lbl"><span>Report anchor</span><span>Day 14 of 14</span></div>
+                <div class="mm-lbl"><span>Report anchor</span><span id="metaEndDayLbl">Day 14 of 14</span></div>
                 <div class="mm-val" id="metaEndDisplay">12/11/2026</div>
               </div>
               <div class="meta-mini">
                 <div class="mm-lbl"><span>Ready CSV filename</span><span>No upload</span></div>
-                <div class="mm-val mono" id="metaFileNameDisplay" style="font-size:14.5px;margin-top:6px;">SON_Labor-WorkRecords-20261211.csv</div>
+                <div class="mm-val mono" id="metaFileNameDisplay" style="font-size:14.5px;margin-top:6px;">SON_Labor-Instawork-20261211.csv</div>
               </div>
             </div>
             <div class="preset-row">
@@ -1625,23 +1635,62 @@
       return `${y}-${m}-${d}`;
     }
 
-    function selectAnchorDate(anchorIso, btnEl = null) {
-      if (!anchorIso) return;
-      const { startDate, endDate } = computeRolling14FromAnchor(anchorIso);
-      document.getElementById("anchorDate").value = endDate;
-      document.getElementById("startDate").value = startDate;
-      document.getElementById("endDate").value = endDate;
+    function countInclusiveDays(startIso, endIso) {
+      if (!startIso || !endIso) return 14;
+      const [sy, sm, sd] = startIso.split("-").map(Number);
+      const [ey, em, ed] = endIso.split("-").map(Number);
+      const diff = Math.round((Date.UTC(ey, em - 1, ed) - Date.UTC(sy, sm - 1, sd)) / 86400000);
+      return Math.max(1, diff + 1);
+    }
+
+    function selectDateRange(startIso, endIso, btnEl = null) {
+      if (!startIso && !endIso) return;
+      let s = startIso || endIso;
+      let e = endIso || startIso;
+      if (s > e) {
+        const tmp = s;
+        s = e;
+        e = tmp;
+      }
+      document.getElementById("anchorDate").value = e;
+      document.getElementById("startDate").value = s;
+      document.getElementById("endDate").value = e;
+      const sInp = document.getElementById("startDateInput");
+      const eInp = document.getElementById("endDateInput");
+      if (sInp) sInp.value = s;
+      if (eInp) eInp.value = e;
       document.querySelectorAll(".preset-chip").forEach((b) => b.classList.remove("active"));
       if (btnEl) btnEl.classList.add("active");
       updateWindowDisplays();
       renderRolling14Strip();
     }
 
+    function selectAnchorDate(anchorIso, btnEl = null) {
+      if (!anchorIso) return;
+      const { startDate, endDate } = computeRolling14FromAnchor(anchorIso);
+      selectDateRange(startDate, endDate, btnEl);
+    }
+
+    function onManualDateInputChange() {
+      const s = document.getElementById("startDateInput")?.value;
+      const e = document.getElementById("endDateInput")?.value;
+      if (s && e) {
+        selectDateRange(s, e);
+      } else if (e) {
+        selectAnchorDate(e);
+      } else if (s) {
+        selectDateRange(s, s);
+      }
+    }
+
     function stepSelectedWindow(deltaDays) {
+      const curStart = document.getElementById("startDate").value || getLocalTodayIso();
       const curEnd = document.getElementById("endDate").value || getLocalTodayIso();
-      const [y, m, d] = curEnd.split("-").map(Number);
-      const nextUtc = new Date(Date.UTC(y, m - 1, d) + deltaDays * 86400000);
-      selectAnchorDate(nextUtc.toISOString().slice(0, 10));
+      const [sy, sm, sd] = curStart.split("-").map(Number);
+      const [ey, em, ed] = curEnd.split("-").map(Number);
+      const nextStart = new Date(Date.UTC(sy, sm - 1, sd) + deltaDays * 86400000).toISOString().slice(0, 10);
+      const nextEnd = new Date(Date.UTC(ey, em - 1, ed) + deltaDays * 86400000).toISOString().slice(0, 10);
+      selectDateRange(nextStart, nextEnd);
     }
 
     function selectTodayWindow(btnEl) {
@@ -1650,6 +1699,10 @@
 
     window.applyBillingRange = function applyBillingRange(detail) {
       if (!detail?.end && !detail?.start) return;
+      if (detail.start && detail.end) {
+        selectDateRange(detail.start, detail.end);
+        return;
+      }
       const anchor = detail.end || detail.reference || detail.start;
       selectAnchorDate(anchor);
     };
@@ -1660,13 +1713,14 @@
       const todayIso = getLocalTodayIso();
       const [ty, tm, td] = todayIso.split("-").map(Number);
       const todayUtc = new Date(Date.UTC(ty, tm - 1, td));
+      const curStart = document.getElementById("startDate").value;
       const curEnd = document.getElementById("endDate").value;
 
       const offsets = [
         { daysBack: 0, tag: "Today's 14d Window" },
         { daysBack: 1, tag: "Yesterday's 14d Window" },
-        { daysBack: 5, tag: "Dec 06 Confluence Sample" },
         { daysBack: 7, tag: "Prior Week 14d Window" },
+        { daysBack: 14, tag: "Previous 14d Window" },
       ];
 
       bar.innerHTML = offsets
@@ -1674,7 +1728,7 @@
           const targetUtc = new Date(todayUtc.getTime() - daysBack * 86400000);
           const endIso = targetUtc.toISOString().slice(0, 10);
           const { startDate } = computeRolling14FromAnchor(endIso);
-          const isActive = curEnd === endIso;
+          const isActive = curStart === startDate && curEnd === endIso;
           return `<button type="button" class="preset-chip ${isActive ? "active" : ""}" onclick="selectAnchorDate('${endIso}', this)">${tag} (${toPrettyShort(startDate)} – ${toPrettyShort(endIso)})</button>`;
         })
         .join("");
@@ -1683,15 +1737,20 @@
     function updateWindowDisplays() {
       const s = document.getElementById("startDate").value;
       const e = document.getElementById("endDate").value;
+      const dayCount = countInclusiveDays(s, e);
       const stamp = e.replace(/-/g, "");
       const [sy, sm, sd] = s.split("-").map(Number);
       const [ey, em, ed] = e.split("-").map(Number);
-      const shortRange = `${MONTH_SHORT[sm - 1]} ${sd} → ${MONTH_SHORT[em - 1]} ${ed}, ${ey} (14d)`;
+      const shortRange = `${MONTH_SHORT[sm - 1]} ${sd} → ${MONTH_SHORT[em - 1]} ${ed}, ${ey} (${dayCount}d)`;
       document.getElementById("weekRuleHint").textContent = shortRange;
       document.getElementById("humanWeekRange").textContent = `${toPrettyShort(s)} — ${toPrettyShort(e)}`;
       document.getElementById("metaStartDisplay").textContent = toUsSlash(s);
       document.getElementById("metaEndDisplay").textContent = toUsSlash(e);
-      document.getElementById("metaFileNameDisplay").textContent = `SON_Labor-WorkRecords-${stamp}.csv`;
+      const sLbl = document.getElementById("metaStartDayLbl");
+      const eLbl = document.getElementById("metaEndDayLbl");
+      if (sLbl) sLbl.textContent = `Day 1 of ${dayCount}`;
+      if (eLbl) eLbl.textContent = `Day ${dayCount} of ${dayCount}`;
+      document.getElementById("metaFileNameDisplay").textContent = `SON_Labor-Instawork-${stamp}.csv`;
       const ledgerSpan = document.getElementById("ledgerWindowSpan");
       if (ledgerSpan) ledgerSpan.textContent = `${s} → ${e}`;
       renderDynamicPresets();
@@ -1703,20 +1762,29 @@
       if (!stripEl) return;
       const startIso = document.getElementById("startDate").value;
       const endIso = document.getElementById("endDate").value;
+      const dayCount = countInclusiveDays(startIso, endIso);
       const [sy, sm, sd] = startIso.split("-").map(Number);
       const startUtc = new Date(Date.UTC(sy, sm - 1, sd));
+      const maxPills = Math.min(dayCount, 31);
       let html = "";
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < maxPills; i++) {
         const dt = new Date(startUtc.getTime() + i * 86400000);
         const iso = dt.toISOString().slice(0, 10);
         const isEnd = iso === endIso;
         const isStart = i === 0;
         const dow = DOW_SHORT[dt.getUTCDay()];
-        const tag = isEnd ? "Anchor" : isStart ? "Day 1" : `Day ${i + 1}`;
+        const tag = isEnd ? "End" : isStart ? "Start" : `Day ${i + 1}`;
         html += `<div class="day-pill ${isEnd ? "active-anchor" : ""} ${isStart ? "is-window-start" : ""}" onclick="selectAnchorDate('${iso}')" title="Set ${iso} as 14-day report anchor date">
           <div class="dp-dow">${dow} · ${MONTH_SHORT[dt.getUTCMonth()]}</div>
           <div class="dp-num">${String(dt.getUTCDate()).padStart(2, "0")}</div>
           <div class="dp-tag">${tag}</div>
+        </div>`;
+      }
+      if (dayCount > maxPills) {
+        html += `<div class="day-pill active-anchor" title="Total selected days">
+          <div class="dp-dow">+${dayCount - maxPills} more</div>
+          <div class="dp-num">${dayCount}d</div>
+          <div class="dp-tag">Total</div>
         </div>`;
       }
       stripEl.innerHTML = html;

@@ -905,17 +905,89 @@ export async function startPlayableAutomation({
         await pauseMS(600);
       }
 
+      // Act III: Always sync Google Sheets & Google Drive immediately after consolidation
+      // (before Chromium/sFTP login so Drive & Sheets are guaranteed to run even if browser fails or is stopped)
+      let lastSheetSyncRes = null;
+      let lastDriveRes = null;
+      if (runDataSync && laborRes) {
+        await runCheckpoint(
+          "Act III · Syncing Google Sheets & Shared Drive artifacts...",
+          68,
+          {
+            index: 3,
+            total: 4,
+            tag: "ACT III · GOOGLE SHEETS & DRIVE SYNC",
+            title: "Syncing SON_Labor-Instawork, Breakdown & Google Drive",
+            subtitle: `Writing tab "${compactStamp}", Active Properties, IW_BL_WR & upserting CSV/XLSX to Drive`,
+            state: "running",
+          }
+        );
+
+        const [sheetSyncRes, driveRes] = await Promise.all([
+          laborRes.syncToSheet().catch((e) => ({ error: e.message })),
+          uploadSonestaOutputsToDrive({ laborRes }).catch((e) => ({
+            uploaded: [],
+            failed: [{ name: laborRes.workbookFileName || "drive", error: e.message }],
+            permissionDenied: /(403|insufficientParentPermissions|denied)/i.test(String(e?.message || "")),
+          })),
+        ]);
+        lastSheetSyncRes = sheetSyncRes;
+        lastDriveRes = driveRes;
+        controllerState.lastDriveUpload = driveRes;
+
+        if (sheetSyncRes?.laborSynced) {
+          runLog({
+            level: "SUCCESS",
+            phase: "GOOGLE_SHEETS",
+            step: "SHEETS_SYNCED",
+            cycle: cycleLabel,
+            message: `Synced Google Sheets workbooks "SON_Labor-Instawork" (tab ${compactStamp}, Active Properties, IW_BL_WR, Audit_Consolidated, Raw_Mode_Shifts, To_Be_Checked) & "Sonesta Breakdown".`,
+            sheetUrl: `https://docs.google.com/spreadsheets/d/${CONFIG.laborSheetId}/edit`,
+          });
+        } else if (sheetSyncRes?.laborError || sheetSyncRes?.error) {
+          runLog({
+            level: "ERROR",
+            phase: "GOOGLE_SHEETS",
+            step: "SHEETS_SYNC_FAILED",
+            cycle: cycleLabel,
+            message: `Google Sheets sync failed (grant Editor access to ${CONFIG.serviceAccountEmail}): ${sheetSyncRes.laborError || sheetSyncRes.error}`,
+            sheetUrl: `https://docs.google.com/spreadsheets/d/${CONFIG.laborSheetId}/edit`,
+          });
+        }
+
+        if (driveRes?.uploaded?.length) {
+          runLog({
+            level: "SUCCESS",
+            phase: "GOOGLE_DRIVE",
+            step: "DRIVE_ARTIFACTS_SAVED",
+            cycle: cycleLabel,
+            message: `Upserted ${driveRes.uploaded.length} ready artifact(s) in Google Shared Drive "Sonesta_Daily_Labor": ${driveRes.uploaded.map((u) => u.name).join(", ")}.`,
+            sheetUrl: driveRes.folderUrl,
+          });
+        }
+        if (driveRes?.failed?.length) {
+          runLog({
+            level: "ERROR",
+            phase: "GOOGLE_DRIVE",
+            step: "DRIVE_UPLOAD_FAILED",
+            cycle: cycleLabel,
+            message: `Google Drive upload failed for ${driveRes.failed.length} file(s) (grant Editor/Content Manager access to ${CONFIG.serviceAccountEmail}): ${driveRes.failed.map((f) => `${f.name}: ${f.error}`).join(" | ").slice(0, 400)}`,
+            sheetUrl: driveRes.folderUrl,
+          });
+        }
+      }
+
       if (shouldLaunchBrowser) {
         const effUsername = String(filesComUsername || CONFIG.filesComUsername).trim();
         const effPassword = String(filesComPassword || CONFIG.filesComPassword);
 
         await runCheckpoint(
-          `Act III · Basic Username & Password Login on ciasoft.files.com (${effUsername})...`,
-          72,
+          `Act IV · Auto-Login on ciasoft.files.com (${effUsername})...`,
+          82,
           {
-            index: 3,
+            index: 4,
             total: 4,
-            tag: "ACT III · CIASOFT.FILES.COM BASIC LOGIN",
+            tag: "ACT IV · CIASOFT.FILES.COM AUTO-LOGIN",
             title: `Signing into ciasoft.files.com (${effUsername})`,
             subtitle: "Entering Username & Password on ciasoft.files.com/newSession · No File Upload Into Folder",
             state: "running",
@@ -939,7 +1011,7 @@ export async function startPlayableAutomation({
             openFolderAfterLogin: true,
             onFrame: captureActivePageFrame,
             onStep: async (stepMsg) => {
-              controllerState.currentStep = `Act III · ${stepMsg}`;
+              controllerState.currentStep = `Act IV · ${stepMsg}`;
               broadcastStatus();
             },
           });
@@ -954,12 +1026,12 @@ export async function startPlayableAutomation({
           const holdCount = folderListing?.holdItems?.length ?? 0;
 
           await runCheckpoint(
-            `Act III · Authenticated & verified /CustomerData/SON/WorkRecords (${wrCount} item(s), ${holdCount} in HOLD · Zero Upload)...`,
-            84,
+            `Act IV · Authenticated & verified /CustomerData/SON/WorkRecords (${wrCount} item(s), ${holdCount} in HOLD · Zero Upload)...`,
+            94,
             {
-              index: 3,
+              index: 4,
               total: 4,
-              tag: "ACT III · CIASOFT.FILES.COM READY (NO UPLOAD)",
+              tag: "ACT IV · CIASOFT.FILES.COM READY (NO UPLOAD)",
               title: `Logged into ciasoft.files.com as ${effUsername} · WorkRecords Open`,
               subtitle: `Opened /CustomerData/SON/WorkRecords (${wrCount} item(s), ${holdCount} in HOLD) · Stopped before upload`,
               state: "running",
@@ -988,78 +1060,23 @@ export async function startPlayableAutomation({
         });
       }
 
-      if (runDataSync && laborRes) {
-        await runCheckpoint(
-          "Act IV · Syncing Google Sheets & Shared Drive artifacts...",
-          93,
-          {
-            index: 4,
-            total: 4,
-            tag: "ACT IV · GOOGLE SHEETS & DRIVE SYNC",
-            title: "Syncing SON_Labor-Instawork & Sonesta Breakdown Sheets",
-            subtitle: `Writing tab "${compactStamp}", Active Properties, IW_BL_WR & uploading CSV/XLSX to Drive`,
-            state: "running",
-          }
-        );
-
-        const [sheetSyncRes, driveRes] = await Promise.all([
-          laborRes.syncToSheet().catch((e) => ({ error: e.message })),
-          uploadSonestaOutputsToDrive({ laborRes }).catch((e) => ({ uploaded: [], failed: [{ error: e.message }] })),
-        ]);
-        controllerState.lastDriveUpload = driveRes;
-
-        if (sheetSyncRes?.laborSynced) {
-          runLog({
-            level: "SUCCESS",
-            phase: "GOOGLE_SHEETS",
-            step: "SHEETS_SYNCED",
-            cycle: cycleLabel,
-            message: `Synced Google Sheets workbooks "SON_Labor-Instawork" (tab ${compactStamp}, Active Properties, IW_BL_WR, Audit_Consolidated, Raw_Mode_Shifts, To_Be_Checked) & "Sonesta Breakdown".`,
-            sheetUrl: `https://docs.google.com/spreadsheets/d/${CONFIG.laborSheetId}/edit`,
-          });
-        } else if (sheetSyncRes?.laborError || sheetSyncRes?.error) {
-          runLog({
-            level: "ERROR",
-            phase: "GOOGLE_SHEETS",
-            step: "SHEETS_SYNC_FAILED",
-            cycle: cycleLabel,
-            message: `Google Sheets sync failed (check Editor access for ${CONFIG.serviceAccountEmail}): ${sheetSyncRes.laborError || sheetSyncRes.error}`,
-            sheetUrl: `https://docs.google.com/spreadsheets/d/${CONFIG.laborSheetId}/edit`,
-          });
-        }
-
-        if (driveRes?.uploaded?.length) {
-          runLog({
-            level: "SUCCESS",
-            phase: "GOOGLE_DRIVE",
-            step: "DRIVE_ARTIFACTS_SAVED",
-            cycle: cycleLabel,
-            message: `Staged ${driveRes.uploaded.length} ready artifact(s) to Google Shared Drive "Sonesta_Daily_Labor": ${driveRes.uploaded.map((u) => u.name).join(", ")}.`,
-            sheetUrl: driveRes.folderUrl,
-          });
-        }
-        if (driveRes?.failed?.length) {
-          runLog({
-            level: "ERROR",
-            phase: "GOOGLE_DRIVE",
-            step: "DRIVE_UPLOAD_FAILED",
-            cycle: cycleLabel,
-            message: `Google Drive upload failed for ${driveRes.failed.length} file(s) (check Editor/Content Manager access for ${CONFIG.serviceAccountEmail}): ${driveRes.failed.map((f) => `${f.name}: ${f.error}`).join(" | ").slice(0, 400)}`,
-            sheetUrl: driveRes.folderUrl,
-          });
-        }
-      }
-
       const readyFiles = collectReadyFileEntries(laborRes, myRunId);
       schedulePostCompletionReset();
       controllerState.resultFiles = readyFiles;
       controllerState.progress = 100;
       const sc = laborRes?.summaryCounts;
+      const driveWarning = lastDriveRes?.permissionDenied
+        ? ` ⚠️ Drive/Sheets 403: grant Editor to ${CONFIG.serviceAccountEmail}`
+        : lastDriveRes?.failed?.length
+          ? ` ⚠️ Drive upload failed (${lastDriveRes.failed.length} file(s))`
+          : lastSheetSyncRes && !lastSheetSyncRes.laborSynced && lastSheetSyncRes.laborError
+            ? ` ⚠️ Sheets sync failed`
+            : "";
       const summarySubtitle = sc
-        ? `${sc.consolidatedRowCount} consolidated rows · ${sc.totalHours}h ($${sc.totalBill.toFixed(2)}) · ${laborRes.instaworkFileName} & ${laborRes.workRecordsFileName} ready (not uploaded to sFTP)`
-        : `Ready files staged locally · nothing uploaded to sFTP`;
+        ? `${sc.consolidatedRowCount} consolidated rows · ${sc.totalHours}h ($${sc.totalBill.toFixed(2)}) · ${laborRes.instaworkFileName} ready (not uploaded to sFTP)${driveWarning}`
+        : `Ready files staged locally · nothing uploaded to sFTP${driveWarning}`;
 
-      controllerState.currentStep = `Ready File Stage Complete · ${readyFiles.length} file(s) staged (Nothing uploaded to sFTP)`;
+      controllerState.currentStep = `Ready File Stage Complete · ${readyFiles.length} file(s) staged (Nothing uploaded to sFTP)${driveWarning}`;
       controllerState.currentAct = {
         index: 4,
         total: 4,

@@ -79,56 +79,80 @@ export async function uploadBufferToDrive({
   const token = await getGoogleAccessToken({ subject: CONFIG.driveImpersonateUser });
   const existing = await findExistingDriveFilesByName(token, { name, folderId });
 
-  // If a file with the same name already exists in this folder, update it in place and trash duplicates
-  if (existing.length > 0) {
-    const primary = existing[0];
-    const patchRes = await fetch(
-      `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(primary.id)}?uploadType=media&supportsAllDrives=true&fields=id,name,webViewLink`,
-      {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": mimeType,
-        },
-        body: buffer,
-        signal: AbortSignal.timeout(45000),
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      // If a file with the same name already exists in this folder, update it in place and trash duplicates
+      if (existing.length > 0) {
+        const primary = existing[0];
+        const patchRes = await fetch(
+          `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(primary.id)}?uploadType=media&supportsAllDrives=true&fields=id,name,webViewLink`,
+          {
+            method: "PATCH",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": mimeType,
+            },
+            body: buffer,
+            signal: AbortSignal.timeout(45000),
+          }
+        );
+        if (patchRes.ok) {
+          for (const dup of existing.slice(1)) {
+            await trashDriveFile(token, dup.id);
+          }
+          return patchRes.json();
+        }
+        const patchErr = await patchRes.text().catch(() => "");
+        if (patchRes.status === 403 || patchRes.status === 401) {
+          throw new Error(
+            `Drive update of "${name}" denied (${patchRes.status} — grant Editor/Content Manager access to ${CONFIG.serviceAccountEmail}): ${patchErr.slice(0, 260)}`
+          );
+        }
       }
-    );
-    if (patchRes.ok) {
-      for (const dup of existing.slice(1)) {
-        await trashDriveFile(token, dup.id);
-      }
-      return patchRes.json();
-    }
-  }
 
-  const boundary = `sonesta-labor-${Date.now().toString(36)}`;
-  const metadata = JSON.stringify({ name, parents: [folderId], mimeType });
-  const body = Buffer.concat([
-    Buffer.from(
-      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +
-        `--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`
-    ),
-    buffer,
-    Buffer.from(`\r\n--${boundary}--`),
-  ]);
-  const res = await fetch(
-    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": `multipart/related; boundary=${boundary}`,
-      },
-      body,
-      signal: AbortSignal.timeout(45000),
+      const boundary = `sonesta-labor-${Date.now().toString(36)}-${attempt}`;
+      const metadata = JSON.stringify({ name, parents: [folderId], mimeType });
+      const body = Buffer.concat([
+        Buffer.from(
+          `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n` +
+            `--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`
+        ),
+        buffer,
+        Buffer.from(`\r\n--${boundary}--`),
+      ]);
+      const res = await fetch(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id,name,webViewLink",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": `multipart/related; boundary=${boundary}`,
+          },
+          body,
+          signal: AbortSignal.timeout(45000),
+        }
+      );
+      if (res.ok) {
+        return res.json();
+      }
+      const errText = await res.text().catch(() => "");
+      const err = new Error(`Drive upload of "${name}" failed (${res.status}): ${errText.slice(0, 300)}`);
+      if (res.status === 403 || res.status === 401 || res.status === 400 || res.status === 404) {
+        throw err;
+      }
+      lastErr = err;
+    } catch (err) {
+      lastErr = err;
+      if (/(403|401|insufficientParentPermissions|denied)/i.test(String(err?.message || ""))) {
+        throw err;
+      }
     }
-  );
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(`Drive upload of "${name}" failed (${res.status}): ${errText.slice(0, 300)}`);
+    if (attempt < 2) {
+      await new Promise((r) => setTimeout(r, 1200));
+    }
   }
-  return res.json();
+  throw lastErr || new Error(`Drive upload of "${name}" failed after retries.`);
 }
 
 export async function uploadSonestaOutputsToDrive({ laborRes }) {
@@ -209,12 +233,15 @@ export async function uploadSonestaOutputsToDrive({ laborRes }) {
     }
   }
 
+  const permissionDenied = failed.some((f) => /(403|insufficientParentPermissions|denied)/i.test(String(f.error || "")));
   return {
     folderId: CONFIG.driveFolderId,
     folderUrl: `https://drive.google.com/drive/folders/${CONFIG.driveFolderId}`,
     csvFolderUrl: `https://drive.google.com/drive/folders/${CONFIG.driveCsvFolderId}`,
     workbookFolderUrl: `https://drive.google.com/drive/folders/${CONFIG.driveWorkbookFolderId}`,
     attempted: jobs.length,
+    allSucceeded: failed.length === 0 && uploaded.length > 0,
+    permissionDenied,
     uploaded,
     failed,
   };
