@@ -45,7 +45,7 @@ async function findExistingDriveFilesByName(token, { name, folderId }) {
   const url =
     `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}` +
     `&supportsAllDrives=true&includeItemsFromAllDrives=true` +
-    `&fields=files(id,name,modifiedTime,webViewLink)&orderBy=modifiedTime desc&pageSize=20`;
+    `&fields=files(id,name,modifiedTime,webViewLink,capabilities(canEdit,canTrash))&orderBy=modifiedTime desc&pageSize=20`;
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(20000),
@@ -82,11 +82,11 @@ export async function uploadBufferToDrive({
   let lastErr = null;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      // If a file with the same name already exists in this folder, update it in place and trash duplicates
-      if (existing.length > 0) {
-        const primary = existing[0];
+      // If an editable file with the same name already exists in this folder, update it in place and trash editable duplicates
+      const editablePrimary = existing.find((f) => f.capabilities?.canEdit !== false);
+      if (editablePrimary) {
         const patchRes = await fetch(
-          `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(primary.id)}?uploadType=media&supportsAllDrives=true&fields=id,name,webViewLink`,
+          `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(editablePrimary.id)}?uploadType=media&supportsAllDrives=true&fields=id,name,webViewLink`,
           {
             method: "PATCH",
             headers: {
@@ -98,17 +98,14 @@ export async function uploadBufferToDrive({
           }
         );
         if (patchRes.ok) {
-          for (const dup of existing.slice(1)) {
-            await trashDriveFile(token, dup.id);
+          for (const dup of existing) {
+            if (dup.id !== editablePrimary.id && dup.capabilities?.canTrash) {
+              await trashDriveFile(token, dup.id);
+            }
           }
           return patchRes.json();
         }
-        const patchErr = await patchRes.text().catch(() => "");
-        if (patchRes.status === 403 || patchRes.status === 401) {
-          throw new Error(
-            `Drive update of "${name}" denied (${patchRes.status} — grant Editor/Content Manager access to ${CONFIG.serviceAccountEmail}): ${patchErr.slice(0, 260)}`
-          );
-        }
+        // If PATCH failed (e.g. locked file), fall through to POST in case the parent folder allows adding children
       }
 
       const boundary = `sonesta-labor-${Date.now().toString(36)}-${attempt}`;
