@@ -135,7 +135,23 @@ function htmlHeaders() {
 }
 
 function applySecurityHeaders(req, res) {
-  res.setHeader("X-Frame-Options", "DENY");
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").toLowerCase();
+  const isReplitPreview =
+    !process.env.REPLIT_DEPLOYMENT ||
+    host.includes(".replit.dev") ||
+    host.includes(".repl.co") ||
+    host.startsWith("localhost") ||
+    host.startsWith("127.0.0.1");
+
+  if (isReplitPreview) {
+    // Allow Replit's embedded Webview iframe to render the studio instead of showing a blank screen
+    res.setHeader(
+      "Content-Security-Policy",
+      "frame-ancestors 'self' https://replit.com https://*.replit.com https://*.replit.dev https://*.repl.co http://localhost:* http://127.0.0.1:*"
+    );
+  } else {
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'self' https://replit.com https://*.replit.com");
+  }
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "same-origin");
   if (isHttpsRequest(req)) {

@@ -438,7 +438,7 @@ export function renderLoginHtml({ error = "", loggedOut = false, nextPath = "/cy
       </p>
       ${loggedOut ? `<div class="notice-banner" role="status"><span>✓</span><span>You have been logged out of your studio session.</span></div>` : ""}
       ${escapedErr ? `<div class="error-banner" role="alert">${escapedErr}</div>` : ""}
-      <a href="/auth/google?next=${encodeURIComponent(sanitizeNextPath(nextPath))}" class="shimmer-cta">
+      <a id="googleLoginCta" href="/auth/google?next=${encodeURIComponent(sanitizeNextPath(nextPath))}" class="shimmer-cta">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
           <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
@@ -448,6 +448,12 @@ export function renderLoginHtml({ error = "", loggedOut = false, nextPath = "/cy
         <span>Continue with Google</span>
         <span style="margin-left:auto;" aria-hidden="true">→</span>
       </a>
+      <script>
+        if (window.self !== window.top) {
+          var cta = document.getElementById("googleLoginCta");
+          if (cta) { cta.target = "_blank"; cta.rel = "noopener noreferrer"; }
+        }
+      </script>
       <div class="meta-box">
         <span>Sign-in is verified by Google Workspace SSO. Restricted to @${CONFIG.allowedEmailDomain} and @dr.instawork.com accounts.</span>
       </div>
