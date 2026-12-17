@@ -246,6 +246,12 @@ export const IW_BL_WR_TABLE = [
     positionCode: "100480",
     workRecordsJobName: "Bartender (F&B-Beverage Service)",
   },
+  {
+    beelinePosition: "Full-F&B Service Attendant",
+    instaworkPosition: "Barista",
+    positionCode: "105120",
+    workRecordsJobName: "Attendant F&B Service 105 (Comp.Serv.-F&B Service)",
+  },
 ];
 
 /**
@@ -253,7 +259,6 @@ export const IW_BL_WR_TABLE = [
  * Used to provide suggested codes for any unmapped positions surfaced in To_Be_Checked.
  */
 export const SUPPLEMENTARY_POSITION_SUGGESTIONS = {
-  barista: { positionCode: "105120", beelinePosition: "Full-F&B Service Attendant", workRecordsJobName: "Attendant F&B Service 105" },
   "general labor": { positionCode: "100630", beelinePosition: "Full-House Attendant", workRecordsJobName: "House Attendant (Rooms Housekeeping)" },
   custodial: { positionCode: "100640", beelinePosition: "Full-Public Area Attendant", workRecordsJobName: "Public Area Attendant (Rooms Housekeeping)" },
   "busser / barback": { positionCode: "117790", beelinePosition: "Full-Banquet Bus Attendant", workRecordsJobName: "Banquet Bus Attendant" },
