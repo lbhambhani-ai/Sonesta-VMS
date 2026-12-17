@@ -741,6 +741,11 @@ export async function startPlayableAutomation({
   const effEnd = endDate || windowSpec.endDate;
   const compactStamp = windowSpec.compactStamp;
   const cycleLabel = `${effStart}..${effEnd}`;
+  const periodDays = Math.max(
+    1,
+    Math.round((Date.parse(`${effEnd}T00:00:00Z`) - Date.parse(`${effStart}T00:00:00Z`)) / 86400000) + 1
+  );
+  const periodDescriptor = periodDays === 14 ? "rolling 14-day window" : `${periodDays}-day custom window`;
 
   const includeSupplementary = runScope === "include_supplementary";
   const shouldLaunchBrowser = launchBrowser && runScope !== "consolidate_only";
@@ -784,9 +789,9 @@ export async function startPlayableAutomation({
   controllerState.currentAct = {
     index: 1,
     total: 4,
-    tag: "ACT I · MODE & REDSHIFT 14-DAY WINDOW",
-    title: "Filtering Rolling 14-Day Sonesta VMS Shifts",
-    subtitle: `Window ${effStart} → ${effEnd} · Report 1a24f49cf791 (enterprise_vmssonesta)`,
+    tag: `ACT I · LIVE REDSHIFT ${periodDays}D WINDOW`,
+    title: `Querying ${periodDays === 14 ? "Rolling 14-Day" : `${periodDays}-Day Custom`} Sonesta VMS Shifts`,
+    subtitle: `Window ${effStart} → ${effEnd} (${periodDays}d) · Finch Redshift SQL Tool (enterprise_vmssonesta)`,
     actor: runActor,
     state: "running",
     updatedAt: new Date().toISOString(),
@@ -800,7 +805,7 @@ export async function startPlayableAutomation({
     phase: "PIPELINE",
     step: "START",
     cycle: cycleLabel,
-    message: `Starting Sonesta Daily Labor pipeline [${scopeLabel}] for rolling 14-day window ${effStart} → ${effEnd} (Target CSV: SON_Labor-Instawork-${compactStamp}.csv & SON_Labor-WorkRecords-${compactStamp}.csv — Ready-File Stage, No Upload).`,
+    message: `Starting Sonesta Daily Labor pipeline [${scopeLabel}] for ${periodDescriptor} ${effStart} → ${effEnd} (Target CSV: SON_Labor-Instawork-${compactStamp}.csv & SON_Labor-WorkRecords-${compactStamp}.csv — Ready-File Stage, No Upload).`,
   });
 
   const runPromise = (async () => {

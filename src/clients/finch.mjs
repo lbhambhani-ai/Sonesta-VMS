@@ -118,14 +118,47 @@ export async function fetchFinchSonestaShiftRows({ startDate, endDate, refresh =
         }
 
         const actionData = JSON.parse(actionMsg.message);
-        const rawChunks = Array.isArray(actionData)
-          ? actionData
-          : actionData.preview_for_parsing_hint || actionData.rows || [actionData];
+        const rawChunks = (
+          Array.isArray(actionData)
+            ? actionData
+            : actionData.preview_for_parsing_hint || actionData.rows || [actionData]
+        ).slice().sort((a, b) => Number(a?.chunk_id ?? 0) - Number(b?.chunk_id ?? 0));
+
+        const expectedTotal = Math.max(
+          0,
+          ...rawChunks.map((c) => Number(c?.total_rows ?? 0) || 0)
+        );
         const payloadText = rawChunks
           .map((c) => c?.payload || "")
           .filter(Boolean)
           .join("\n");
-        const rows = parseSonestaFinchPayload(payloadText);
+        let rows = parseSonestaFinchPayload(payloadText);
+
+        // Guard against silent Finch action-preview truncation on very wide custom date ranges:
+        // if Redshift reported more total_rows than arrived in chunks and the range spans >1 day,
+        // automatically bisect [startDate..endDate] and merge/dedupe by shift ID.
+        if (expectedTotal > 0 && rows.length < expectedTotal && startDate < endDate) {
+          const sMs = Date.parse(`${startDate}T00:00:00Z`);
+          const eMs = Date.parse(`${endDate}T00:00:00Z`);
+          const spanDays = Math.round((eMs - sMs) / 86400000);
+          if (spanDays >= 1) {
+            const midLeft = new Date(sMs + Math.floor(spanDays / 2) * 86400000).toISOString().slice(0, 10);
+            const midRight = new Date(Date.parse(`${midLeft}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+            const [leftRes, rightRes] = await Promise.all([
+              fetchFinchSonestaShiftRows({ startDate, endDate: midLeft, refresh }),
+              fetchFinchSonestaShiftRows({ startDate: midRight, endDate, refresh }),
+            ]);
+            const seen = new Set();
+            rows = [];
+            for (const r of [...(leftRes.rows || []), ...(rightRes.rows || [])]) {
+              const key = `${r.shift || ""}|${r.work_date || ""}|${r.worker_id || ""}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              rows.push(r);
+            }
+          }
+        }
+
         const out = {
           source: "finch-redshift-live",
           runToken: `finch-${Date.now().toString(36)}`,

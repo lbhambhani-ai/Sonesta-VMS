@@ -131,7 +131,7 @@ export async function runSonestaLaborWorkflow({
   const consolidatedGroups = new Map();
 
   for (const row of rawShifts) {
-    const workDateIso = toDateKey(row.date_of_shift_start || row.work_date_mdy || row.workdate);
+    const workDateIso = toDateKey(row.work_date || row.date_of_shift_start || row.work_date_mdy || row.workdate);
     if (!workDateIso) continue;
     const workDateUs = toUsDate(workDateIso);
     const formattedWorkDate = workDateFormat === "YYYY-MM-DD" ? workDateIso : workDateUs;

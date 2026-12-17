@@ -124,12 +124,12 @@ base AS (
 pt_partner AS (
   SELECT
     pt.shift_id,
-    1.0 * SUM(CASE WHEN pt.related_to = 0 THEN pt.total END) / 100 AS total_paid,
-    1.0 * SUM(pt.change_in_payable_regular_hours) AS total_regular_hours_worked,
-    1.0 * SUM(pt.change_in_payable_overtime_hours) AS total_overtime_hours_worked
+    COALESCE(1.0 * SUM(CASE WHEN pt.related_to = 0 THEN pt.total END) / 100, 0) AS total_paid,
+    COALESCE(1.0 * SUM(pt.change_in_payable_regular_hours), 0) AS total_regular_hours_worked,
+    COALESCE(1.0 * SUM(pt.change_in_payable_overtime_hours), 0) AS total_overtime_hours_worked
   FROM iw_backend_db.payment_transaction pt
   WHERE pt.worker_id IS NULL
-    AND pt.shift_starts_at BETWEEN DATEADD(day, -2, CAST({start_date} AS DATE)) AND DATEADD(day, 3, CAST({end_date} AS DATE))
+    AND pt.shift_id IN (SELECT shift_id FROM base)
   GROUP BY pt.shift_id
 ),
 enriched AS (
@@ -173,10 +173,10 @@ row_lines AS (
 )
 SELECT
   MAX(total_shift_count) AS total_rows,
-  FLOOR((rn - 1) / 60) AS chunk_id,
+  FLOOR((rn - 1) / 40) AS chunk_id,
   LISTAGG(line, '\\n') WITHIN GROUP (ORDER BY rn) AS payload
 FROM row_lines
-GROUP BY FLOOR((rn - 1) / 60)
+GROUP BY FLOOR((rn - 1) / 40)
 ORDER BY chunk_id`;
 
 const PROMPT = `You are the Sonesta Daily Labor WorkRecords data runner.
@@ -193,28 +193,31 @@ export default {
   tool: {
     name: "sonesta-labor-query",
     description:
-      "Sonesta VMS (enterprise_vmssonesta) completed shift, payable regular/overtime hours, and billing rows for a rolling 14-day WorkRecords window from Redshift instawork-dw.",
+      "Sonesta VMS (enterprise_vmssonesta) completed shift, payable regular/overtime hours, and billing rows for any 14-day rolling or custom WorkRecords date period from Redshift instawork-dw.",
     cluster: "instawork-dw",
     database: "instawork",
     sql: SONESTA_LABOR_SQL,
     variables: [
-      { name: "start_date", description: "Rolling 14-day start date (YYYY-MM-DD)", required: true },
-      { name: "end_date", description: "Rolling 14-day end date (YYYY-MM-DD)", required: true },
+      { name: "start_date", description: "Period start date inclusive (YYYY-MM-DD)", required: true },
+      { name: "end_date", description: "Period end date inclusive (YYYY-MM-DD)", required: true },
     ],
     liveChecks: {
       required: [
         "enterprise_vmssonesta",
         "change_in_payable_regular_hours",
+        "/ 40",
         "listagg",
       ],
-      forbidden: [],
+      forbidden: [
+        "pt.shift_starts_at between",
+      ],
     },
   },
 
   agent: {
     name: "sonesta-labor-runner",
     description:
-      "Executes the sonesta-labor-query Redshift SQL tool for a rolling 14-day window and returns raw Sonesta shift rows via action messages.",
+      "Executes the sonesta-labor-query Redshift SQL tool for any 14-day rolling or custom date range and returns raw Sonesta shift rows via action messages.",
     icon: "🏨",
     model: "gemini-flash-3.5",
     extensions: ["sonesta-labor-query"],
